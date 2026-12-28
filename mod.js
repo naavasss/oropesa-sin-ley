@@ -27,7 +27,7 @@
       katy:     { camisa: '#5a5547', abierta: '#7d7868', pan: '#3b372f', zap: '#2a221c', pelo: '#3a3026', barba: 1, piel: '#c89270' },
       gusi:     { camisa: '#c94a28', capucha: 1, pan: '#2d3542', zap: '#e8e4d8', pelo: '#261a12', gorra: '#1f2326' },
       herrero:  { camisa: '#1c1e24', abierta: '#3a78c9', pan: '#1a1c22', zap: '#f4f1ea', pelo: '#1a1614', gafas: 1, tupe: 1, cadena: 1 },
-      santi:    { camisa: '#8f2424', abierta: '#2a2a2e', pan: '#2d3542', zap: '#1e1c1a', pelo: '#2b1e14', barba: 1, piel: '#d6a484' },
+      santi:    { cara: 'santi', camisa: '#24507f', capucha: 1, pan: '#1c2650', raya: '#eceae4', zap: '#4a4d52', pelo: '#1d1512', piel: '#e2a88c', bandolera: '#17181b', reloj: 1 },
       aitana:   { camisa: '#d95b82', pan: '#2b3a55', zap: '#f0ece2', pelo: '#2b1b12', coleta: 1, piel: '#e0b294' },
       angel:    { camisa: '#f4f1ea', abierta: '#23262b', pan: '#1f2226', zap: '#151412', pelo: '#3a3026', calvo: 1, piel: '#d8a686' },
       gabriel:  { camisa: '#2a7a4a', manga: 'corta', pan: '#232730', zap: '#f4f1ea', pelo: '#111010', piel: '#5c3822' },
@@ -644,7 +644,7 @@ else camY = Math.PI;
     })();
 
     const santiActor = nuevoActor('ami', 'santi', posSanti.x, posSanti.z, { intocable: true, arma: null, mira: true });
-    santiActor.m.scale.set(1.38, 1.02, 1.38);
+    santiActor.m.scale.set(1.14, 1.02, 1.14);
 
     /* ---- 10. LAGARTERA FUERA DEL PUEBLO (borde oeste, final de Calle Lagartera, 4 casas mal puestas) ---- */
     MONUMENTOS.push({ n: 'Lagartera', x: LAG.centro.x, z: LAG.centro.z, r: 52 });

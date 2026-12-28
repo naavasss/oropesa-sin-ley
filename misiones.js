@@ -21,7 +21,7 @@ function guia(dt) { const p = meta.p || destino; if (!p) { galones.visible = fal
 /* ---- diálogos ---- */
 let cola = [], habla = null; const VOZ = { 'Tío Ventura': 150, 'Don Cosme': 118, 'Un Galgo': 175, Tú: 190 };
 function charla(...L) { cola.push(...L.map(([q, t]) => ({ q, t, d: 1.6+t.length*.052 }))); }
-function dialogos(dt) { const e = $('#dice'); if (!habla) { habla = cola.shift() || null; if (!habla) { if (!e.hidden) e.hidden = true; return; } e.hidden = false; e.textContent = ''; const b = document.createElement('b'); b.textContent = habla.q+': '; e.append(b, habla.t); const f = VOZ[habla.q] || 170; for (let i = 0, n = Math.min(14, Math.round(habla.t.length/4)); i < n; i++) pitido(f*azar(1.25, .85), .07, i*.095, 'triangle', .07); } habla.d -= dt; if (habla.d <= 0) habla = null; }
+function dialogos(dt) { const e = $('#dice'); if (!habla) { habla = cola.shift() || null; if (!habla) { if (!e.hidden) e.hidden = true; return; } e.hidden = false; e.textContent = ''; const b = document.createElement('b'); b.textContent = habla.q+': '; e.append(b, habla.t); const f = VOZ[habla.q] || 170; for (let i = 0, n = Math.min(14, Math.round(habla.t.length/4)); i < n; i++) pitido(f*azar(1.25, .85), .07, i*.095, 'triangle', .07); } CARAS.retrato(e, habla); habla.d -= dt; if (habla.d <= 0) habla = null; }
 $('#dice').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (habla) habla.d = 0; });
 const callados = () => !habla && !cola.length;
 
