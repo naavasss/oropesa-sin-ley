@@ -3207,10 +3207,17 @@ const FACHADAS = (() => { const V = (x, y, w, h, o) => ({ t: 'v', x, y, w, h, ..
   {"r":"~2729_1","m":[-488.7,11.7,-474.4,20.1],"n":1,"b":["cal","#e7eaeb"],"a":["cal","#e7eaeb"],"v":[{"t":"v","x":0.324,"y":1.05,"w":1.37,"h":1.3,"c":"#4a4a4c","g":1}],"z":["mamp","#ffffff",1.05],"H":3.95}
   ]; })();
 // Correcciones de Jesús sobre el terreno (27-12-2026), iguales en los tres juegos: dónde está cada negocio y el parque infantil de la plaza del Palacio. En v, g es el rótulo genérico para los juegos sin nombres de verdad.
+for (const q of FACHADAS) if (q.m) aReal(q.m); // a metros
 { const F = r => FACHADAS.find(q => q.r == r), rot = (r, s, g, x, w, f, c) => { const q = F(r); if (!q) return; q.v = q.v.filter(v => v.t != 'r'); q.v.push({ t: 'r', x, y: 2.72, w, h: .55, s, f, c, g }); };
   const b = F('4312608'); if (b) b.v = b.v.filter(v => v.t != 'r'); // la carnicería no está en la calle Botica
   rot('4312605', 'CARNICERÍA GILDO', 'CARNICERÍA', .64, 5, '#8e1b26', '#f6ead8'); rot('4310119', 'FERRETERÍA PELAYO', 'FERRETERÍA', .8, 4.6, '#1f5c3a', '#ffe9a8'); rot('4310121', 'BAR', 'BAR', .3, 2.8, '#5b2a1c', '#f3dba4'); rot('4310610', 'BURGER EL RELOJ', 'HAMBURGUESERÍA', .6, 5, '#23262b', '#ffc64a');
   // les faltaba el rótulo: churrería (portal de CartoCiudad) y casa rural
   rot('4310107', 'CHURRERÍA|SERRANO', 'CHURRERÍA', .5, 2.9, '#7a3b1c', '#ffe7bf'); { const q = F('4310107'), v = q && q.v.find(v => v.t == 'r'); if (v) { v.h = .8; v.y = 2.55; } } rot('4212408', 'CASA PLATÓN PÁRAMO', 'CASA RURAL', .5, 3.4, '#234a72', '#f7f0da');
   for (const [n, r] of [['FERRETERÍA|PELAYO', '4310119'], ['BURGER|EL RELOJ', '4310610']]) { const q = NEGOCIOS.find(q => q.n == n), f = F(r); if (q && f) { q.px = (f.m[0]+f.m[2])/2; q.pz = (f.m[1]+f.m[3])/2; } }
-  const P = OROPESA.parque; if (P && !P.cosas.some(q => q[0] == 'columpio')) P.cosas.push(...[['juegos', -3470, -3000, 1.03], ['columpio', -3550, -3060, 1, 3], ['columpio', -3390, -3000, 1.04, 2], ['tobogan', -3500, -2905, 1.1], ['muelle', -3525, -2985, 1.9], ['muelle', -3545, -2965, .8], ['banco', -3585, -3000, 2.6], ['banco', -3430, -2935, 1.03]]); }
+  const P = OROPESA.parque; if (P && !P.cosas.some(q => q[0] == 'columpio')) P.cosas.push(...[['juegos', -3470, -3000, 1.03], ['columpio', -3550, -3060, 1, 3], ['columpio', -3390, -3000, 1.04, 2], ['tobogan', -3500, -2905, 1.1], ['muelle', -3525, -2985, 1.9], ['muelle', -3545, -2965, .8], ['banco', -3585, -3000, 2.6], ['banco', -3430, -2935, 1.03]].map(c => aRealXZ(c, 1))); }
+
+// Las puertas y ventanas se midieron sobre muros una vez y media más largos: donde ahora no caben, se arriman o se estrechan lo justo.
+const encajaFachada = q => { const w = q.m ? Math.hypot(q.m[2]-q.m[0], q.m[3]-q.m[1]) : Math.hypot(q.p[2]-q.p[0], (q.p[3]-q.p[1])*99/863/160*1396)/1396*160*.23/.3, L = q.v.filter(v => v.w && v.x !== undefined && v.x2 === undefined && 'vpgemsrt'.includes(v.t) && v.t != 'to');
+  let k = 1; const H = L.filter(v => 'vpgem'.includes(v.t)); for (let i = 0; i < H.length; i++) for (let j = 0; j < i; j++) { const a = H[i], b = H[j], ya = a.y || 0, yb = b.y || 0; if (ya+a.h <= yb+.05 || yb+b.h <= ya+.05) continue; const d = Math.abs(a.x-b.x)*w, s = (a.w+b.w)/2; if (d > .2 && d < s+.12) k = Math.min(k, Math.max(.55, (d-.12)/s)); }
+  for (const v of q.v) if ((v.t == 'k' || v.t == 'az' || v.t == 'to') && v.w > 1) v.w *= REAL;
+  for (const v of L) { if ('vpgem'.includes(v.t)) v.w *= k; v.w = Math.min(v.w, Math.max(.5, w-.16)); const m = Math.min(.5, (v.w/2+.08)/w); v.x = Math.max(m, Math.min(1-m, v.x)); } return q; };

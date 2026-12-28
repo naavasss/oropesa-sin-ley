@@ -168,13 +168,13 @@
     Object.assign(PAGA, { gt: 1400, pickup: 550, camper: 480, rally: 1100, limo: 850 });
 
     for (const [t, col, x, z] of [
-      ['gt',     '#d3202f', -218, 130],
-      ['rally',  '#1f7ec2', 884, -430],   // Junto al final de Calle Ferial / Pistas de Santi
-      ['pickup', '#2f5b46', 210, 760],
-      ['camper', '#e8e6df', -135, -310],
-      ['limo',   '#1d1f22', -335, -10]
+      ['gt',     '#d3202f', -145.3, 86.7],
+      ['rally',  '#1f7ec2', 589.5, -286.5],   // Junto al final de Calle Ferial / Pistas de Santi
+      ['pickup', '#2f5b46', 140, 506.7],
+      ['camper', '#e8e6df', -90, -206.7],
+      ['limo',   '#1d1f22', -223.3, -6.7]
     ]) {
-      const p = cercaSeguro(x, z, 2.0, 35);
+      const p = aUnLado(x, z);
       try {
         const v = hazVeh(t, col, p.x, p.z, azar(TAU));
         v.fijo = true;
@@ -183,21 +183,21 @@
     }
 
     /* ---- 4. Coordenadas de las Pistas de Santi y de Lagartera (para colisiones SDF) ---- */
-    // Pistas de Fútbol Sala: al final del todo de Calle Ferial (termina en 895.2, -432.0),
-    // justo detrás de la última casa (x=[887.5, 897.0], z=[-424.2, -406.1]), en el límite del pueblo.
-    const posPistas = { x: 917, z: -421 };
-    const posSanti  = { x: 901.5, z: -427.5 };
+    // Pistas de Fútbol Sala: al final del todo de Calle Ferial (termina en 596.8, -288),
+    // justo detrás de la última casa (x=[591.7, 598], z=[-282.8, -270.7]), en el límite del pueblo.
+    const posPistas = { x: 617, z: -281 };
+    const posSanti  = { x: 601.5, z: -287.5 };
 
     // Lagartera: FUERA del pueblo, al oeste en el borde del mapa al final de Calle Lagartera
-    // (Calle Lagartera acaba en x=-897.0, z=520.9, justo en el borde oeste de MUNDO).
+    // (Calle Lagartera acaba en x=-598, z=347.3, justo en el borde oeste de MUNDO).
     const LAG = {
-      entrada: { x: -899, z: 521 },
-      centro:  { x: -942, z: 526 },
+      entrada: { x: -600, z: 347.4 },
+      centro:  { x: -643, z: 352.4 },
       casas: [
-        { id: 'pajar',   n: 'el pajar chueco',       x: -921, z: 506, w: 5.8, h: 3.3, d: 4.6, rot:  0.29, teja: '#c9a44a', pared: '#dfd2b5', inc:  0.05 },
-        { id: 'chabola', n: 'la chabola torcida',    x: -940, z: 546, w: 6.4, h: 3.7, d: 5.0, rot: -0.35, teja: '#a85a3a', pared: '#e4dac4', inc: -0.06 },
-        { id: 'almacen', n: 'el almacén desvencijado', x: -956, z: 508, w: 6.8, h: 3.6, d: 5.2, rot:  0.21, teja: '#747a7f', pared: '#cfc8b8', inc:  0.04 },
-        { id: 'aitana',  n: 'la casa vieja de la esquina', x: -963, z: 546, w: 6.2, h: 3.9, d: 5.0, rot: -0.24, teja: '#9c4c34', pared: '#e8dfc9', inc: -0.04 }
+        { id: 'pajar',   n: 'el pajar chueco',       x: -622, z: 332.4, w: 5.8, h: 3.3, d: 4.6, rot:  0.29, teja: '#c9a44a', pared: '#dfd2b5', inc:  0.05 },
+        { id: 'chabola', n: 'la chabola torcida',    x: -641, z: 372.4, w: 6.4, h: 3.7, d: 5.0, rot: -0.35, teja: '#a85a3a', pared: '#e4dac4', inc: -0.06 },
+        { id: 'almacen', n: 'el almacén desvencijado', x: -657, z: 334.4, w: 6.8, h: 3.6, d: 5.2, rot:  0.21, teja: '#747a7f', pared: '#cfc8b8', inc:  0.04 },
+        { id: 'aitana',  n: 'la casa vieja de la esquina', x: -664, z: 372.4, w: 6.2, h: 3.9, d: 5.0, rot: -0.24, teja: '#9c4c34', pared: '#e8dfc9', inc: -0.04 }
       ]
     };
 
@@ -216,8 +216,8 @@
     const INTERIORES = {
       medievo: {
         id: 'medievo', nombre: 'El Medievo', sub: 'Pide una copa a Ángel, habla con Gabriel o siéntate',
-        cx: 760, cz: 960, hw: 9, hd: 8, spawnZ: 2.4, exitZ: 6.7, exitTxt: 'Salir a la Plaza del Navarro',
-        ext: cercaSeguro(-262.0, 173.5, 1.0),
+        cx: 495, cz: 330, hw: 9, hd: 8, spawnZ: 2.4, exitZ: 6.7, exitTxt: 'Salir a la Plaza del Navarro',
+        ext: cercaSeguro(-174.7, 115.7, 1.0),
         obs: [
           [0, -4.6, 4.2, .65],
           [-4.6, 1.4, .75, .75],
@@ -227,7 +227,7 @@
       },
       cuchi: {
         id: 'cuchi', nombre: 'El Cuchi-Trill', sub: 'Pide una copa a Daniela o siéntate en el reservado',
-        cx: 860, cz: 960, hw: 9.5, hd: 8.5, spawnZ: 2.6, exitZ: 7.1, exitTxt: 'Salir a la calle',
+        cx: 540, cz: 330, hw: 9.5, hd: 8.5, spawnZ: 2.6, exitZ: 7.1, exitTxt: 'Salir a la calle',
         ext: sitio(300, 1300),
         obs: [
           [0, -5.0, 4.2, .65],
@@ -238,8 +238,8 @@
       },
       pena: {
         id: 'pena', nombre: 'Peña el Jaleo', sub: 'Habla con DJ Herrero o siéntate en los sofás',
-        cx: 960, cz: 960, hw: 9, hd: 8, spawnZ: 2.4, exitZ: 6.7, exitTxt: 'Salir a la calle',
-        ext: { x: 224.2, z: 774 },
+        cx: 585, cz: 330, hw: 9, hd: 8, spawnZ: 2.4, exitZ: 6.7, exitTxt: 'Salir a la calle',
+        ext: { x: 147.9, z: 516 },
         obs: [
           [0.4, -4.8, 1.35, .55],
           [4.2, -5.1, .75, .55],
@@ -283,27 +283,27 @@
       const r = buscaInteriorEn(x, z, 12);
       if (r) return sdfInterior(r, x, z);
 
-      // 2. Pistas de Fútbol Sala + pasillo desde el final de Calle Ferial (895.2, -432.0)
-      if (x >= 882 && x <= 938 && z >= -444 && z <= -406) {
-        const dPaso  = sdfRectInterior(x, z, 882, 907, -439, -421);
-        const dPista = sdfRectInterior(x, z, 903, 931, -430, -412);
+      // 2. Pistas de Fútbol Sala + pasillo desde el final de Calle Ferial (596.8, -288)
+      if (x >= 582 && x <= 638 && z >= -304 && z <= -266) {
+        const dPaso  = sdfRectInterior(x, z, 582, 607, -299, -283.3);
+        const dPista = sdfRectInterior(x, z, 603, 631, -290, -272);
         const dZona  = Math.max(dPaso, dPista);
         return Math.max(campoOrig(x, z), dZona);
       }
 
-      // 3. Lagartera fuera del pueblo (oeste, al final de Calle Lagartera en x=-897, z=520.9)
-      if (x >= -985 && x <= -880 && z >= 484 && z <= 572) {
-        const dCorredor = sdfRectInterior(x, z, -914, -880, 509, 532);
-        const dClaro    = sdfRectInterior(x, z, -980, -906, 488, 566);
+      // 3. Lagartera fuera del pueblo (oeste, al final de Calle Lagartera en x=-598, z=347.3)
+      if (x >= -686 && x <= -581 && z >= 310.4 && z <= 398.4) {
+        const dCorredor = sdfRectInterior(x, z, -615, -581, 335.4, 358.4);
+        const dClaro    = sdfRectInterior(x, z, -681, -607, 314.4, 392.4);
         let dLag = Math.max(dCorredor, dClaro);
         // Las 4 casas mal puestas son sólidas
         for (const c of LAG.casas) {
           const dc = sdfCajaRot(x, z, c.x, c.z, c.w * .5, c.d * .5, c.rot);
           if (dc < dLag) dLag = dc;
         }
-        // Pasillo suave de transición dentro del límite del pueblo (-900..-880),
-        // y colisión directa fuera del borde del mapa (x < -899)
-        if (x < -899) return dLag;
+        // Pasillo suave de transición dentro del límite del pueblo (-601..-581),
+        // y colisión directa fuera del borde del mapa (x < -600)
+        if (x < -600) return dLag;
         return Math.max(campoOrig(x, z), dCorredor);
       }
 
@@ -416,7 +416,7 @@ else camY = Math.PI;
     }
 
     /* ---- 7. KATY en los portales del lado opuesto al reloj ---- */
-    const posKaty = cercaSeguro(-245, 97, .8);
+    const posKaty = cercaSeguro(-163.3, 64.7, .8);
     nuevoActor('ami', 'katy', posKaty.x, posKaty.z, { intocable: true, arma: null, mira: true });
     const puntoKaty = {
       id: 'katy', n: 'Katy', ic: 'K', c: '#8a6a34', trab: 1,
@@ -458,7 +458,7 @@ else camY = Math.PI;
     puntoKaty.m = senal(puntoKaty, 1.4); PUNTOS.push(puntoKaty);
 
     /* ---- 8. PEÑA EL JALEO (exterior + interior 3D hormigón y uralita) + DJ HERRERO ---- */
-    const posPena = { x: 229, z: 774 };
+    const posPena = { x: 152.7, z: 516 };
     const rPena = INTERIORES.pena;
     MONUMENTOS.push({ n: 'Peña el Jaleo', x: posPena.x, z: posPena.z, r: 12 });
 
@@ -575,7 +575,7 @@ else camY = Math.PI;
             ['DJ Herrero', 'Los chavales se dejaron anoche el carro de la compra lleno de bebidas detrás del castillo. Sal por la puerta verde, vete a por él y tráelo a la puerta de la peña.'],
             ['DJ Herrero', 'Si me lo traes entero, te regalo mi micrófono bueno. Pega unos leñazos que flipas.']
           );
-          const posCarro = cercaSeguro(-148, -366, 1.5);
+          const posCarro = cercaSeguro(-98.7, -244, 1.5);
           const carro = hazVeh('carrito', '#d94a26', posCarro.x, posCarro.z, 0);
           carro.fijo = true; carro.vida = 240;
           const mBot1 = new THREE.MeshLambertMaterial({ color: '#2f8a45' });
@@ -656,14 +656,14 @@ else camY = Math.PI;
       const manto = (x0, x1, z0, z1, n, m, dy, col, o) => { const P = [], C = [], U = [], I = [], k = color(col), rn = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
         for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { let u = i / n, v = j / m, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v; const px = (x1 - x0) / n * .8, pz = (z1 - z0) / m * .8; if (j == 0 || j == m) z += (j ? -1 : 1) * rn(i, j + o) * pz; if (i == 0) x += rn(j, o) * px; if (i == n) x -= rn(j, o + 5) * px; P.push(x, alto(x, z) + dy, z); C.push(k.r, k.g, k.b, 1); U.push(x / 7, z / 7); if (i < n && j < m) { const q = j * (n + 1) + i; I.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } }
         const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); b.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); b.setIndex(I); b.computeVertexNormals(); const q = new THREE.Mesh(b, conMat('tierra', { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 - o, polygonOffsetUnits: -4 - o })); q.receiveShadow = true; q.renderOrder = 1 + o * .1; g.add(q); };
-      manto(-978, -910, 493, 559, 34, 34, .09, '#d9c49a', 1); manto(-951, -889, 516.5, 527.5, 40, 6, .12, '#efe0bd', 2);
+      manto(-679, -611, 319.4, 385.4, 34, 34, .09, '#d9c49a', 1); manto(-652, -590, 342.9, 353.9, 40, 6, .12, '#efe0bd', 2);
 
       // Cartel de carretera a la salida de Calle Lagartera
-      const yC = alto(-899, 513);
-      levanta(o => { for (const q of [-1.45, 1.45]) { o.tubo(q, -.5, 0, .05, .05, 4.0, 10, '#9aa0a4'); o.tubo(q, -.1, 0, .16, .14, .14, 10, '#a8a49a'); } o.bisel(0, 2.56, 0, 3.5, .9, .1, '#c9cdd0', .03); }, -899, yC, 513, Math.PI / 2);
+      const yC = alto(-600, 339.4);
+      levanta(o => { for (const q of [-1.45, 1.45]) { o.tubo(q, -.5, 0, .05, .05, 4.0, 10, '#9aa0a4'); o.tubo(q, -.1, 0, .16, .14, .14, 10, '#a8a49a'); } o.bisel(0, 2.56, 0, 3.5, .9, .1, '#c9cdd0', .03); }, -600, yC, 339.4, Math.PI / 2);
       const mCartel = rotulo('LAGARTERA · 0 km', '#1f5fa8', 512, 128);
       const cartelM = new THREE.Mesh(new THREE.BoxGeometry(3.4, .82, .12), [mMarco, mMarco, mMarco, mMarco, mCartel, mCartel]);
-      cartelM.position.set(-899, yC + 3.0, 513); cartelM.rotation.y = Math.PI / 2; g.add(cartelM);
+      cartelM.position.set(-600, yC + 3.0, 339.4); cartelM.rotation.y = Math.PI / 2; g.add(cartelM);
 
       // 4 casas mal puestas (torcidas, irregulares, tejados inclinados, chapuzas fuera)
       for (const c of LAG.casas) {
@@ -688,7 +688,7 @@ else camY = Math.PI;
     // Icono en el mapa para que Lagartera salga claramente en el borde oeste
     const pLagMapa = {
       id: 'lagartera_cartel', n: 'Lagartera (afueras oeste)', ic: 'L', c: '#c96f24',
-      x: -904, z: 514, txt: 'Cartel de Lagartera',
+      x: -605, z: 340.4, txt: 'Cartel de Lagartera',
       f: () => charla(['Tú', 'Aquí acaba Calle Lagartera y empieza el pueblo de Lagartera... ¡4 casas mal puestas en mitad del campo!'])
     };
     pLagMapa.m = senal(pLagMapa, 1.3, 1.1); PUNTOS.push(pLagMapa);
@@ -750,10 +750,10 @@ else camY = Math.PI;
             }
           }
           // Rescate de Aitana justo fuera de la 4ª casa en llamas
-          const pAitana = { x: -955, z: 544 };
+          const pAitana = { x: -656, z: 370.4 };
           const aitana = nuevoActor('ami', 'aitana', pAitana.x, pAitana.z, { intocable: true, arma: null, mira: true, manos: true });
           mis.cosas.push(aitana); mis.blip = aitana;
-          for (const [gx, gz] of [[-946, 535], [-942, 543]]) {
+          for (const [gx, gz] of [[-647, 361.4], [-643, 369.4]]) {
             const g = nuevoActor('galgo', 'galgo0', gx, gz, { hostil: true, fijo: true, arma: 'pistola', vida: 65 });
             mis.cosas.push(g);
           }
@@ -784,7 +784,7 @@ else camY = Math.PI;
     puntoSanti.m = senal(puntoSanti, 1.4); PUNTOS.push(puntoSanti);
 
     /* ---- 11. BAZAR CHINO "ALIKO" (esquina sur Calle Moguer y Plaza del Navarro) ---- */
-    const posAliko = cercaSeguro(-250.5, 92.5, .9);
+    const posAliko = cercaSeguro(-167, 61.7, .9);
     (() => {
       const g = new THREE.Group();
       const y0 = alto(posAliko.x - 1.4, posAliko.z);
@@ -814,14 +814,14 @@ else camY = Math.PI;
     pAliko.m = senal(pAliko, 1.4); PUNTOS.push(pAliko);
 
     /* ---- 12. DONER KEBAB (antiguo Bar La Fragua) ---- */
-    const posKebab = cercaSeguro(-310.5, 16.5, .9);
+    const posKebab = cercaSeguro(-207, 11, .9);
     (() => {
       const g = new THREE.Group();
-      const y0 = alto(-311.2, 14.85);
+      const y0 = alto(-207.47, 9.9);
       const mRot = rotulo('DONER KEBAB AMIGO', '#d43a2a', 640, 112);
       const letM = new THREE.Mesh(new THREE.BoxGeometry(4.3, .72, .18), [mMarco, mMarco, mMarco, mMarco, mRot, mRot]);
       letM.position.set(0, 2.75, .22); g.add(letM);
-      g.position.set(-311.2, y0, 14.85);
+      g.position.set(-207.47, y0, 9.9);
       g.rotation.y = Math.atan2(4.1, 6.2);
       E.add(g);
     })();
@@ -1172,7 +1172,7 @@ else camY = Math.PI;
       cercaSeguro(LUG.bar.x, LUG.bar.z, 1.5),
       cercaSeguro(rMed.ext.x + 2, rMed.ext.z, 1.5),
       cercaSeguro(posKebab.x + 2, posKebab.z, 1.5),
-      cercaSeguro(-230, 145, 1.5)
+      cercaSeguro(-153.3, 96.7, 1.5)
     ];
     let idxBarCutty = 0, tBrindis = 0, tRonda = 0;
     const cuttyGroup = [];

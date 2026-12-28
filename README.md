@@ -1,6 +1,6 @@
 # Oropesa sin ley
 
-Videojuego 3D para el navegador, ambientado en Oropesa (Toledo).
+Videojuego 3D para el navegador, ambientado en Oropesa (Toledo), con el pueblo a escala real: 1 unidad = 1 metro.
 
 **Jugar:** https://naavasss.github.io/oropesa-sin-ley/
 
