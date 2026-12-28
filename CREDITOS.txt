@@ -1,0 +1,15 @@
+OROPESA SIN LEY v6 - CREDITOS Y LICENCIAS
+
+Datos y referencias del mapa (los mismos que en la v5, tambien visibles en el menu del juego)
+- Plano: (c) Instituto Geografico Nacional (IGN), CC BY 4.0, y Catastro
+- Altitud: Copernicus
+- Fachadas: Wikimedia Commons y "multimodaal" en Mapillary, CC BY-SA 4.0
+
+Bibliotecas
+- three.js r128, (c) 2010-2021 Three.js Authors, licencia MIT (https://threejs.org)
+- PeerJS, licencia MIT (https://peerjs.com)
+
+Texturas, relieves, cielo, vegetacion, personajes y vehiculos de la v6:
+generados por codigo dentro del propio juego. No se ha anadido ninguna foto, modelo ni textura de terceros.
+
+Personajes, bandas e historia son inventados; los comercios del pueblo no tienen nada que ver.
