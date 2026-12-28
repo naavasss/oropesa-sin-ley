@@ -1,15 +1,17 @@
-OROPESA SIN LEY v6 - CREDITOS Y LICENCIAS
+OROPESA SIN LEY v7 - CREDITOS Y LICENCIAS
 
-Datos y referencias del mapa (los mismos que en la v5, tambien visibles en el menu del juego)
+Datos y referencias del mapa (tambien visibles en el menu del juego)
 - Plano: (c) Instituto Geografico Nacional (IGN), CC BY 4.0, y Catastro
-- Altitud: Copernicus
+- Relieve: Modelo Digital del Terreno MDT05, (c) Instituto Geografico Nacional, CC BY 4.0
+- Color de tejados y suelo, arboles: ortofoto PNOA, (c) Instituto Geografico Nacional, CC BY 4.0
+- Alturas y cuerpos de los edificios, portales y piscinas: Direccion General del Catastro (consulta del 28-12-2026)
 - Fachadas: Wikimedia Commons y "multimodaal" en Mapillary, CC BY-SA 4.0
 
 Bibliotecas
 - three.js r128, (c) 2010-2021 Three.js Authors, licencia MIT (https://threejs.org)
 - PeerJS, licencia MIT (https://peerjs.com)
 
-Texturas, relieves, cielo, vegetacion, personajes y vehiculos de la v6:
+Texturas, relieves, cielo, vegetacion, personajes y vehiculos del juego:
 generados por codigo dentro del propio juego. No se ha anadido ninguna foto, modelo ni textura de terceros.
 
 Personajes, bandas e historia son inventados; los comercios del pueblo no tienen nada que ver.
