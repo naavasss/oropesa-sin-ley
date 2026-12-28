@@ -30,7 +30,7 @@
       santi:    { cara: 'santi', camisa: '#24507f', capucha: 1, pan: '#1c2650', raya: '#eceae4', zap: '#4a4d52', pelo: '#1d1512', piel: '#e2a88c', bandolera: '#17181b', reloj: 1 },
       aitana:   { camisa: '#d95b82', pan: '#2b3a55', zap: '#f0ece2', pelo: '#2b1b12', coleta: 1, piel: '#e0b294' },
       angel:    { camisa: '#f4f1ea', abierta: '#23262b', pan: '#1f2226', zap: '#151412', pelo: '#3a3026', calvo: 1, piel: '#d8a686' },
-      gabriel:  { camisa: '#2a7a4a', manga: 'corta', pan: '#232730', zap: '#f4f1ea', pelo: '#111010', piel: '#5c3822' },
+      gabriel:  { cara: 'gabriel', camisa: '#f0cf2a', vivo: '#1f8a4c', estampa: ['BRASIL', '#14713c'], manga: 'corta', pan: '#232730', zap: '#f4f1ea', pelo: '#120e0d', piel: '#86563a' },
       daniela:  { camisa: '#b8256a', manga: 'corta', pan: '#1b1b22', zap: '#e8d8b0', pelo: '#16110e', coleta: 1, piel: '#9e6b4a' },
       kebab:    { camisa: '#f4f1ea', abierta: '#b83227', pan: '#23262b', zap: '#1a1816', pelo: '#181412', barba: 1, piel: '#b3825c' },
       aliko:    { camisa: '#d43a2a', pan: '#262b33', zap: '#1a1a1c', pelo: '#141416', gafas: 1, piel: '#e2c09a' },

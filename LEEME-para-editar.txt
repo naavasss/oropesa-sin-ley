@@ -1,0 +1,37 @@
+OROPESA SIN LEY v10 - COMO JUGARLO Y COMO EDITARLO
+
+PARA JUGAR
+1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
+2. Entra en la carpeta Jaleo-mod y abre index.html con Chrome o Edge.
+Version de internet: https://naavasss.github.io/oropesa-sin-ley/
+
+PARA EDITAR
+No hay que instalar ni compilar nada: son archivos de texto.
+1. Haz una copia de la carpeta antes de tocar nada.
+2. Abre el archivo con Visual Studio Code (gratis) o con el Bloc de notas.
+3. Guarda y recarga la pagina del juego con Ctrl+F5.
+Si se queda en blanco o no arranca, pulsa F12, pestana "Consola": ahi dice el archivo y la linea del fallo.
+
+QUE HAY EN CADA ARCHIVO
+mod.js        Lo nuestro: Katy, Gusi, Santi, DJ Herrero, la Pena el Jaleo, El Medievo, El Cuchi-Trill, Aliko, el kebab, Lagartera, coches y misiones extra.
+caras.js      Las caras en caricatura. Cada persona es una ficha dentro de FICHAS (piel, pelo, cejas, nariz, barba, ojos).
+misiones.js   Historia principal, dialogos y tiendas.
+extras.js     Mas misiones, taxi, ropa del protagonista, granadas.
+ciudad.js     Garaje, carreras, barrios y las dos ultimas misiones.
+juego.js      Controles, camara, mapa y menus.
+mundo.js      Trafico, policia, peatones y golpes.
+online.js y red.js   Multijugador.
+pueblo.js, castillo.js, orozco.js, fachadas.js, negocios.js   Edificios y calles.
+datos.js, relieve.js, catastro.js, escala.js   Plano real del pueblo. Mejor no tocarlos.
+index.html    Pantalla de inicio, botones y estilos.
+
+CAMBIOS FACILES PARA EMPEZAR
+- Una frase: busca el texto en mod.js o misiones.js y cambialo sin borrar las comillas.
+- La ropa: en mod.js, los personajes tienen colores como camisa: '#24507f'. Cambia ese codigo de color.
+- Un sitio: las posiciones van en metros reales (x, z).
+
+IMPORTANTE
+- Para jugar juntos, todos teneis que llevar la misma version.
+- Editar esta copia no cambia la web. Para subir cambios hay que pasarselos al dueno del repositorio.
+- No borreis CREDITOS.txt ni los creditos del menu: el mapa del IGN, el Catastro y las bibliotecas obligan a citarlos.
+- Si anadis a alguien real, que sea mayor de edad y os de permiso.
