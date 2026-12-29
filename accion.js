@@ -39,3 +39,8 @@ function cielosDt(dt) { for (let i = cielos.length; i--;) { const f = cielos[i];
 
 // final por teléfono: la misión acaba donde estás, sin cruzar el pueblo para dar un recado
 function* llama(quien, ...L) { pitido(880, .09); pitido(1100, .09, .12); pitido(880, .09, .24); yield* hablan(...L.map(t => [quien, t])); }
+
+/* ================= gasolineras: tentempié, lavado y revisión del coche ================= */
+afueras.gasolineras.forEach((g, i) => { const n = i ? 'Área Km 148' : 'Gasolinera La Nacional', p = cerca(g.x, g.z, 1.4), cocheAqui = () => { let b = null; for (const c of veh) if (!c.quemado && !c.quitado && (c == J.coche || !c.ocup && c.V) && dist(c, g) < 16 && (!b || dist(c, J) < dist(b, J))) b = c; return b; };
+  const COSAS = () => { const c = cocheAqui(); return [{ n: 'Bocadillo y refresco', s: '6 € · +35 de salud', p: 6, no: J.vida >= 100, f: () => J.vida = Math.min(100, J.vida+35) }, { n: 'Café bien cargado', s: '2 € · aliento al máximo', p: 2, no: J.ali >= 100, f: () => { J.ali = 100; J.cansado = false; } }, { n: 'Lavado y revisión del coche', s: c ? '45 € · lo deja como nuevo' : 'Trae un coche hasta los surtidores', p: 45, no: !c || c.vida >= c.V.vida && !c.pin, f: () => { c.vida = c.V.vida; c.pin = 0; c.fuego = 0; if (c.abo && c.m && c.m.chapa && (!isNaN(c.tipo) || GENTE.TIPOS[c.tipo]) && c.col) c.m.chapa.geometry = GENTE.coche(isNaN(c.tipo) ? c.tipo : +c.tipo, c.col).chapa.geometry; } }]; };
+  const q = { id: 'gasolinera'+i, n, ic: 'G', c: i ? '#c8501e' : '#1c4f8f', x: p.x, z: p.z, coche: 0, txt: 'Entrar en la tienda de la gasolinera', f: () => abreTienda(n, COSAS) }; q.m = senal(q, 1.5); PUNTOS.push(q); });
