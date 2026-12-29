@@ -23,7 +23,7 @@ const VIA = (() => {
   return { sala, entra, mide, SITIOS, n: SITIOS.length };
 })();
 const hazRed = (conf = {}) => {
-  const VER = 11, MAX = 8, PRE = 'sinley-oropesa8-', ABC = 'ABCDEFGHJKLMNPRSTUVWXYZ', azar = (n, a) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => a[b % a.length]).join('');
+  const VER = 12, MAX = 8, PRE = 'sinley-oropesa8-', ABC = 'ABCDEFGHJKLMNPRSTUVWXYZ', azar = (n, a) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => a[b % a.length]).join('');
   const lee = k => { try { return JSON.parse(localStorage.getItem('sinley-red-' + k)); } catch (e) { return null; } }, pon = (k, v) => { if (!conf.prueba) try { localStorage.setItem('sinley-red-' + k, JSON.stringify(v)); } catch (e) {} };
   let clave = lee('clave'); if (typeof clave != 'string' || clave.length != 12) pon('clave', clave = azar(12, ABC)); if (conf.prueba) clave = azar(12, ABC);
   const S = { al: {}, estado: 'fuera', codigo: '', jefe: false, id: 0, js: new Map(), bots: new Map(), modo: '', amb: 'dia' };
@@ -32,7 +32,7 @@ const hazRed = (conf = {}) => {
   const num = (v, m) => { v = +v; return isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0; };
   const limpia = j => ({ n: String(j && j.n || 'Anónimo').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 12) || 'Anónimo', veh: Math.max(0, Math.round(num(j && j.veh, 9))), col: Math.round(num(j && j.col, 9)) & 3 });
   // [tiempo, x, z, rumbo, velocidad, giro, señales, modelo, color, arma, vida, disparos, con quién va, ropa]
-  const TOPES = [1e12, 1500, 1500, 1e4, 60, 2, 1023, 20, 60, 20, 100, 1000, 99, 20], estadoDe = e => Array.isArray(e) && e.length >= TOPES.length ? TOPES.map((t, i) => num(e[i], t)) : null;
+  const TOPES = [1e12, 1500, 1500, 1e4, 60, 2, 1023, 20, 60, 20, 100, 1000, 99, 20], TOPESB = [...TOPES, 1500, 1500, 200, 1e4, 3, 20, 255, 30], estadoDe = e => Array.isArray(e) && e.length >= TOPES.length ? (e.length >= TOPESB.length ? TOPESB : TOPES).map((t, i) => num(e[i], t)) : null; // los ocho últimos solo viajan en La Batalla del Castillo
   const envia = (c, m) => { try { if (c && c.open && !(m.t.toLowerCase() == 'e' && (c.srv ? c.cola : c.dataChannel && c.dataChannel.bufferedAmount) > 6000)) c.send(m); } catch (e) {} };
   const todos = (m, menos) => cons.forEach((c, id) => id != menos && envia(c, m));
   const carga = () => lib || (lib = new Promise((si, no) => { const s = document.createElement('script'); s.src = 'peerjs.min.js?v=1'; s.onload = si; s.onerror = () => { lib = null; s.remove(); no(new Error('red')); }; document.body.append(s); }));
@@ -59,7 +59,7 @@ const hazRed = (conf = {}) => {
   function recibe(c, mi) { let id = 0; const cierra = () => { if (mi == turno && id && cons.get(id) == c) baja(id); };
     c.on('data', m => { if (mi != turno || !m || typeof m != 'object') return;
       if (m.t == 'hola') { if (id) { if (c.srv && S.js.get(id)) hola(c, id); return; } const adios = r => { envia(c, { t: 'no', r }); setTimeout(() => { try { c.close(); } catch (e) {} }, 800); }; if (m.v != VER) return adios('version'); const cl = String(m.k || '').slice(0, 12); for (const [i, j] of S.js) if (cl && j.k == cl) baja(i); if (S.js.size >= MAX - 1) return adios('llena'); id = 2; while (S.js.has(id)) id++; const j = { id, k: cl, ...limpia(m), e: null, t: Date.now() }; S.js.set(id, j); cons.set(id, c); hola(c, id); todos({ t: 'mas', j: { id, n: j.n, veh: j.veh, col: j.col } }, id); return di('mas', j); }
-      const j = id && S.js.get(id); if (!j) return; j.t = Date.now(); if (m.t == 'e') pone(j, m.s); else if (m.t == 'p') { todos({ t: 'p', id }, id); di('pita', j); } else if (m.t == 'x' && m.o && typeof m.o == 'object') { if (m.o.k != 'listo') todos({ t: 'x', id, o: m.o }, id); if (m.o.k == 'veh') { const q = limpia({ ...j, veh: m.o.veh, col: m.o.col }); j.veh = q.veh; j.col = q.col; } di('x', m.o, id); } else if (m.t == 'adios') baja(id); });
+      const j = id && S.js.get(id); if (!j) return; j.t = Date.now(); if (m.t == 'e') pone(j, m.s); else if (m.t == 'p') { todos({ t: 'p', id }, id); di('pita', j); } else if (m.t == 'x' && m.o && typeof m.o == 'object') { if (m.o.k != 'listo' && !m.o.p) todos({ t: 'x', id, o: m.o }, id); if (m.o.k == 'veh') { const q = limpia({ ...j, veh: m.o.veh, col: m.o.col }); j.veh = q.veh; j.col = q.col; } di('x', m.o, id); } else if (m.t == 'adios') baja(id); });
     c.on('close', cierra); c.on('error', cierra); }
 
   /* ---------- quien entra ---------- */
@@ -100,6 +100,6 @@ const hazRed = (conf = {}) => {
     else { rit++; if (s) (!con.srv || rit % 2) && envia(con, { t: 'e', s }); else if (h - ult > 2000) { ult = h; envia(con, { t: 'v' }); } if (h - visto > (con.srv ? 9000 : 25000) && !document.hidden) pierde(); } }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { oculto = Date.now(); return; } if (S.estado != 'dentro') return; const h = Date.now(); if (S.jefe) { S.js.forEach(j => j.t = h); if (h - oculto > 4000 && puente) puente.otra(); if (h - oculto > 4000 && peer && !peer.destroyed) { try { if (!peer.disconnected) peer.disconnect(); } catch (e) {} setTimeout(revive, 300); } } else visto = Math.max(visto, h - (con && con.srv ? 5000 : 19000)); });
   addEventListener('pagehide', () => { if (S.estado == 'dentro' && !S.jefe) envia(con, { t: 'adios' }); });
-  return Object.assign(S, { VER, perfil: p => { if (yo) yo = limpia({ ...yo, ...p }); }, evento: o => { if (S.estado == 'dentro') S.jefe ? todos({ t: 'x', id: 1, o }) : envia(con, { t: 'x', o }); }, MAX, crear, entrar, pita: () => S.estado == 'dentro' && (S.jefe ? todos({ t: 'p', id: 1 }) : envia(con, { t: 'p' })), salir: () => { if (S.estado == 'dentro') S.jefe ? todos({ t: 'fin' }) : envia(con, { t: 'adios' }); if (S.estado != 'fuera') { const p = peer; peer = null; setTimeout(() => { try { p && p.destroy(); } catch (e) {} }, 400); salir(); } }, reciente: () => { const s = lee('sala'); return s && /^[A-Z]{5}$/.test(s.c) && Date.now() - s.t < 9e5 ? s : null; }, enlace: () => location.origin + location.pathname + '#sala=' + S.codigo });
+  return Object.assign(S, { VER, perfil: p => { if (yo) yo = limpia({ ...yo, ...p }); }, aUno: (id, o) => { const c = cons.get(id); if (c && S.estado == 'dentro') envia(c, { t: 'x', id: 1, o }); }, evento: o => { if (S.estado == 'dentro') S.jefe ? todos({ t: 'x', id: 1, o }) : envia(con, { t: 'x', o }); }, MAX, crear, entrar, pita: () => S.estado == 'dentro' && (S.jefe ? todos({ t: 'p', id: 1 }) : envia(con, { t: 'p' })), salir: () => { if (S.estado == 'dentro') S.jefe ? todos({ t: 'fin' }) : envia(con, { t: 'adios' }); if (S.estado != 'fuera') { const p = peer; peer = null; setTimeout(() => { try { p && p.destroy(); } catch (e) {} }, 400); salir(); } }, reciente: () => { const s = lee('sala'); return s && /^[A-Z]{5}$/.test(s.c) && Date.now() - s.t < 9e5 ? s : null; }, enlace: () => location.origin + location.pathname + '#sala=' + S.codigo });
 };
 window.RED = hazRed();

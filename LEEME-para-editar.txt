@@ -1,4 +1,4 @@
-OROPESA SIN LEY v17 - COMO JUGARLO Y COMO EDITARLO
+OROPESA SIN LEY v18 - COMO JUGARLO Y COMO EDITARLO
 
 PARA JUGAR
 1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
@@ -34,6 +34,9 @@ ciudad.js     Garaje, carreras, barrios y las dos ultimas misiones.
 juego.js      Controles, camara, mapa y menus.
 mundo.js      Trafico, policia, peatones y golpes.
 online.js y red.js   Multijugador.
+batalla_castillo.js   La Batalla del Castillo, tres contra tres: reglas, red, controles e interfaz.
+batalla_arsenal.js    Sus armas (precios, dano, cadencia...), manos, uniformes y sonidos.
+batalla_terreno.js    Alturas del castillo para las balas. Se genera solo: no tocar.
 pueblo.js, castillo.js, orozco.js, fachadas.js, negocios.js   Edificios y calles.
 datos.js, relieve.js, catastro.js, escala.js   Plano real del pueblo. Mejor no tocarlos.
 index.html    Pantalla de inicio, botones y estilos.
