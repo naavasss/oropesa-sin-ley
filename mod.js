@@ -35,15 +35,15 @@
       kebab:    { camisa: '#f4f1ea', abierta: '#b83227', pan: '#23262b', zap: '#1a1816', pelo: '#181412', barba: 1, piel: '#b3825c' },
       aliko:    { camisa: '#d43a2a', pan: '#262b33', zap: '#1a1a1c', pelo: '#141416', gafas: 1, piel: '#e2c09a' },
       carrasq:  { camisa: '#2f6b8a', abierta: '#e8e2d0', pan: '#2d323a', zap: '#1f1c1a', pelo: '#4a433d', gorra: '#1f2326', piel: '#d4a17e' },
-      cutty0:   { camisa: '#d4a62a', manga: 'corta', pan: '#2b3a55', zap: '#f0ece2', pelo: '#2b1e14', gorra: '#8c1d24' },
-      cutty1:   { camisa: '#2f6a4a', capucha: 1, pan: '#23262b', zap: '#e8e4d8', pelo: '#3a2818' },
-      cutty2:   { camisa: '#b83227', pan: '#3b4a5e', zap: '#1f1c1a', pelo: '#1a1614', gafas: 1 },
-      cutty3:   { camisa: '#3a629c', manga: 'corta', pan: '#c9b48a', zap: '#f0ece2', pelo: '#5a3a22' }
+      // los Testigos del CuttySark
+      alejandro: { cara: 'alejandro', camisa: '#8d9093', capucha: 1, cremallera: '#5f6469', vivo: '#2340b5', pan: '#17181b', zap: '#121316', pelo: '#1b181a', piel: '#d6a080' },
+      blanco:    { cara: 'blanco', camisa: '#1d3557', plumas: ['#56b4da', '#3f90be', '#25557f', '#1a3150'], forro: '#17181c', pan: '#212c4a', zap: '#f4f4f1', pelo: '#231b18', piel: '#e6b8a2' },
+      vazquez:   { cara: 'vazquez', camisa: '#1b1c20', plumas: ['#23252d', '#191a21'], forro: '#303137', cremallera: '#08080a', pan: '#131316', zap: '#3b3c41', pelo: '#54463a', piel: '#e4b49a' }
     });
     Object.assign(VOZ, {
       Katy: 132, Gusi: 215, 'DJ Herrero': 162, Santi: 118, Aitana: 255,
       Ángel: 145, Gabriel: 158, Daniela: 248, 'Doner Kebab': 138,
-      Aliko: 195, Carrasquilla: 140, 'Testigos del CuttySark': 175
+      Aliko: 195, Carrasquilla: 140, Alejandro: 150, Blanco: 172, 'Vázquez': 188
     });
 
     /* ---- Utilidades ---- */
@@ -1176,34 +1176,56 @@ else camY = Math.PI;
     ];
     let idxBarCutty = 0, tBrindis = 0, tRonda = 0;
     const cuttyGroup = [];
-    for (let i = 0; i < 4; i++) {
-      const p0 = cercaSeguro(rutaBares[0].x + (i - 1.5) * 1.4, rutaBares[0].z + (i % 2) * 1.4, .8);
-      const a = nuevoActor('ami', 'cutty' + i, p0.x, p0.z, { intocable: true, arma: null });
-      a.offX = (i - 1.5) * 1.2; a.offZ = (i % 2 ? 1.1 : -1.1); a.fase = i * 1.7;
+    const CUTTY = [['blanco', 'Blanco'], ['alejandro', 'Alejandro'], ['vazquez', 'Vázquez']];
+    // van de bar en bar por las calles, con el mismo buscador de caminos que guía al jugador
+    let rutaD = null, rutaI = -1; const corro = { fin: 0, harto: 0 }; // se paran y arrancan los tres a la vez
+    const haciaBar = () => { if (rutaI != idxBarCutty) { rutaI = idxBarCutty; rutaD = rutaHasta(rutaBares[rutaI].x, rutaBares[rutaI].z); } return rutaD; };
+    CUTTY.forEach(([look, nombre_], i) => {
+      const p0 = cercaSeguro(rutaBares[0].x + (i - 1) * 1.4, rutaBares[0].z + (i % 2) * 1.2, .8);
+      const a = nuevoActor('ami', look, p0.x, p0.z, { intocable: true, arma: null });
+      a.nombre = nombre_; a.offX = (i - 1) * 1.25; a.offZ = i % 2 ? 1 : -.4; a.fase = i * 1.7; a.tc = 0; a.qx = p0.x; a.qz = p0.z; a.tq = 2; a.atasco = 0;
       a.guion = (e, ddt) => {
-        const dest = rutaBares[idxBarCutty];
-        const tx = dest.x + e.offX, tz = dest.z + e.offZ;
+        const bar = rutaBares[idxBarCutty], enSitio = campo(bar.x + e.offX, bar.z + e.offZ) > .55;
+        const tx = bar.x + (enSitio ? e.offX : e.offX * .3), tz = bar.z + (enSitio ? e.offZ : e.offZ * .3);
+        const mira = (x, z, k) => { e.a += angulo(Math.atan2(x - e.x, z - e.z) - e.a) * Math.min(1, ddt * k); };
+        const dJ = J.coche || J.muerto ? 99 : dist(e, J);
+        // si te acercas andando, se paran a charlar un rato
+        if (dJ < 3.4 && J.v < 2.5 && !(corro.harto > reloj) && corro.fin < reloj) corro.fin = corro.harto = reloj + 11, corro.harto += 9;
+        if (corro.fin > reloj && dist(e, J) < 9 && !J.coche) { e.v = 0; e.tq = 2; mira(J.x, J.z, 6); return; }
         const d = Math.hypot(tx - e.x, tz - e.z);
-        if (d < 2.2) { e.v = 0; e.a += Math.sin(reloj * 2.4 + e.fase) * ddt * 1.4; return; }
-        const ang = Math.atan2(tx - e.x, tz - e.z) + Math.sin(reloj * 3.2 + e.fase) * .35;
-        e.a += angulo(ang - e.a) * Math.min(1, ddt * 5);
-        e.v = 1.85;
+        if (d < .6 || d < 1.6 && e.v == 0) { e.v = 0; const o = cuttyGroup[(i + 1) % cuttyGroup.length]; if (o && o != e && dist(o, e) < 5) mira(o.x, o.z, 2.5); return; }
+        if ((e.tc -= ddt) <= 0) { // siguiente punto al que se puede ir en línea recta sin tocar pared
+          e.tc = dist(e, pos()) > 120 ? 1.2 : .35;
+          if (d < 14 && libreHasta(e.x, e.z, tx, tz, .4)) e.meta = [tx, tz];
+          else { const L = camino(haciaBar(), e.x, e.z); let k = Math.min(1, L.length - 1); for (let q = Math.min(9, L.length - 1); q > k; q--) if (libreHasta(e.x, e.z, L[q][0], L[q][1], .5)) { k = q; break; } e.meta = L.length ? L[k] : [tx, tz]; }
+        }
+        if ((e.tq -= ddt) <= 0) { e.tq = 2; e.atasco = Math.hypot(e.x - e.qx, e.z - e.qz) < .5 ? e.atasco + 1 : 0; e.qx = e.x; e.qz = e.z;
+          if (e.atasco > 3 && dist(e, pos()) > 30 && e.meta) { e.x = e.meta[0]; e.z = e.meta[1]; e.atasco = 0; } }
+        const lider = cuttyGroup[0], ultimo = Math.max(...cuttyGroup.map(o => dist(o, lider)));
+        const vaiven = Math.sin(reloj * 3.2 + e.fase) * .32 * lim(campo(e.x, e.z) - .8, 0, 1) + (e.atasco > 1 ? Math.sin(reloj * 1.3 + e.fase) * 1.1 : 0);
+        const ob = Math.atan2(e.meta[0] - e.x, e.meta[1] - e.z) + vaiven;
+        e.a += angulo(ob - e.a) * Math.min(1, ddt * 6);
+        const suD = Math.hypot(bar.x - e.x, bar.z - e.z), atras = Math.max(...cuttyGroup.map(o => Math.hypot(bar.x - o.x, bar.z - o.z)));
+        if (ultimo > 7 && atras - suD > 5) { e.v = 0; e.tq = 2; return; } // el que va delante espera al rezagado
+        e.v = e != lider && dist(e, lider) > 5 ? 2.5 : 1.85;
         pasea(e, Math.sin(e.a) * e.v * ddt, Math.cos(e.a) * e.v * ddt, .45);
+        for (const o of cuttyGroup) if (o != e) { const x = e.x - o.x, z = e.z - o.z, l = Math.hypot(x, z) || .01; if (l < .85) pasea(e, x / l * (.85 - l) * .4, z / l * (.85 - l) * .4, .45); }
       };
       cuttyGroup.push(a);
-    }
+    });
+    const unoDeEllos = () => elegir(CUTTY)[1];
     const puntoCutty = {
       id: 'cuttysark', n: 'Testigos del CuttySark', ic: '', c: '#d4a62a', trab: 1,
       x: cuttyGroup[0].x, z: cuttyGroup[0].z, m: new THREE.Group(),
       txt: 'Brindar con Testigos del CuttySark',
       f: () => {
-        if (reloj < tRonda) return charla(['Testigos del CuttySark', '¡Aguanta un poco, máquina, que todavía estamos digiriendo la última ronda!']);
+        if (reloj < tRonda) return charla([unoDeEllos(), '¡Aguanta un poco, máquina, que todavía estamos digiriendo la última ronda!']);
         tRonda = reloj + 35;
-        tomaCopa('Ronda de Cutty Sark', 0, ['Testigos del CuttySark', elegir([
-          '¡POR EL CUTTY SARK! ¡Un chupito contigo y nos vamos al siguiente bar!',
-          '¡Eh! ¡Tú eres de los nuestros! Toma un trago que hoy no se duerme en Oropesa.',
-          '¡Testigos del CuttySark presentes! ¡Salud y a liarla por la plaza!'
-        ])], 45, 16);
+        tomaCopa('Ronda de Cutty Sark', 0, elegir([
+          ['Blanco', '¡POR EL CUTTY SARK! ¡Un chupito contigo y nos vamos al siguiente bar!'],
+          ['Alejandro', '¡Eh! ¡Tú eres de los nuestros! Toma un trago que hoy no se duerme en Oropesa.'],
+          ['Vázquez', '¡Testigos del CuttySark presentes! ¡Salud y a liarla por la plaza!']
+        ]), 45, 16);
         chispa(J.x, alto(J.x, J.z) + 1.4, J.z, '#ffd24a', 10, 4);
         if (!partida.cutty) {
           partida.cutty = 1; gana(200); salva();
