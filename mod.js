@@ -189,7 +189,7 @@
     const posSanti  = { x: 601.5, z: -287.5 };
 
     // Lagartera: FUERA del pueblo, al oeste en el borde del mapa al final de Calle Lagartera
-    // (Calle Lagartera acaba en x=-598, z=347.3, justo en el borde oeste de MUNDO).
+    // (Calle Lagartera acaba en x=-598, z=347.3, donde acababa el mapa hasta la v13).
     const LAG = {
       entrada: { x: -600, z: 347.4 },
       centro:  { x: -643, z: 352.4 },
@@ -293,18 +293,10 @@
 
       // 3. Lagartera fuera del pueblo (oeste, al final de Calle Lagartera en x=-598, z=347.3)
       if (x >= -686 && x <= -581 && z >= 310.4 && z <= 398.4) {
-        const dCorredor = sdfRectInterior(x, z, -615, -581, 335.4, 358.4);
-        const dClaro    = sdfRectInterior(x, z, -681, -607, 314.4, 392.4);
-        let dLag = Math.max(dCorredor, dClaro);
-        // Las 4 casas mal puestas son sólidas
-        for (const c of LAG.casas) {
-          const dc = sdfCajaRot(x, z, c.x, c.z, c.w * .5, c.d * .5, c.rot);
-          if (dc < dLag) dLag = dc;
-        }
-        // Pasillo suave de transición dentro del límite del pueblo (-601..-581),
-        // y colisión directa fuera del borde del mapa (x < -600)
-        if (x < -600) return dLag;
-        return Math.max(campoOrig(x, z), dCorredor);
+        // el mapa ya sigue por aquí: solo hay que sumar las 4 casas mal puestas al campo de alrededor
+        let dLag = campoOrig(x, z);
+        for (const c of LAG.casas) { const dc = sdfCajaRot(x, z, c.x, c.z, c.w * .5, c.d * .5, c.rot); if (dc < dLag) dLag = dc; }
+        return dLag;
       }
 
       return campoOrig(x, z);

@@ -1,4 +1,4 @@
-OROPESA SIN LEY v13 - COMO JUGARLO Y COMO EDITARLO
+OROPESA SIN LEY v14 - COMO JUGARLO Y COMO EDITARLO
 
 PARA JUGAR
 1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
@@ -16,6 +16,8 @@ QUE HAY EN CADA ARCHIVO
 mod.js        Lo nuestro: Katy, Gusi, Santi, DJ Herrero, la Pena el Jaleo, El Medievo, El Cuchi-Trill, Aliko, el kebab, Lagartera, coches y misiones extra.
 manejo.js     Como se conducen los vehiculos: motor, agarre, derrapes, saltos, abolladuras, bici y burro.
 calle.js      Habilidades, pelea, frases de la gente (lista DICE), cuadrilla, casas y trabajos nuevos.
+afueras.js    Datos de las afueras: carreteras, rotondas, puentes, edificios, arboles, relieve y la foto aerea del suelo.
+campo.js      Levanta las afueras en 3D: letras de OROPESA, gasolineras, estacion y tren, autovia, senales, cementerio.
 accion.js     Persecuciones, peleas, ladrones, juego de ritmo y petardos que usan las misiones.
 caras.js      Las caras en caricatura. Cada persona es una ficha dentro de FICHAS (piel, pelo, cejas, nariz, barba, ojos).
 misiones.js   Historia principal, dialogos y tiendas.
