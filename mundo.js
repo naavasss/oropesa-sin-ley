@@ -9,10 +9,14 @@ const VIAS = [...pueblo.calles.filter(v => v.length > 5 && !/Circuito/.test(v.no
 
 /* ================= caminos ================= */
 const casa0 = PX(655, 1780), alcanza = rutaHasta(casa0[0], casa0[1]); // a dónde se puede llegar por las calles
+// por dónde cabe un coche sin quedarse encerrado: se inunda el mapa desde la plaza usando solo huecos anchos
+const cocheV = (() => { const V = new Uint8Array(RW*RH), T = pistas[0].T[0], Q = [celda(T.x, T.z)]; V[Q[0]] = 1; for (let i = 0; i < Q.length; i++) for (const d of [1, -1, RW, -RW]) { const e = Q[i]+d; if (!V[e] && paso2[e] && paso2[e] < 9) { V[e] = 1; Q.push(e); } } return V; })();
+const cabe = (x, z) => !!cocheV[celda(x, z)];
+function paraCoche(x, z, max = 90, hueco = 1.5) { if (cabe(x, z) && campo(x, z) > hueco) return { x, z, cerca: 1 }; let b = null; const n = Math.ceil(max/CEL); for (let R = 1; R <= n; R++) { for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != R) continue; const c = celda(x+i*CEL, z+j*CEL); if (!cocheV[c]) continue; const [X, Z] = centro(c), d = Math.hypot(X-x, Z-z); if (campo(X, Z) > hueco && (!b || d < b.d)) b = { x: X, z: Z, d, cerca: 1 }; } if (b && b.d <= R*CEL) break; } return b || { x, z }; }
 function sitio(px, py, hueco = 2.6) { const [x, z] = PX(px, py); return cerca(x, z, hueco*.72); } // los huecos venían pensados para el mapa ampliado
 function cerca(x, z, hueco = 2.6) { for (let R = 0; R < 60; R++) for (let i = 0, n = R ? 8+R*3 : 1; i < n; i++) { const a = i/n*TAU, X = x+Math.cos(a)*R*1.2, Z = z+Math.sin(a)*R*1.2; if (campo(X, Z) > hueco && alcanza[celda(X, Z)] < 1e9) return { x: X, z: Z }; } return { x, z }; }
 // hueco para dejar un vehículo sin tapar la calzada: las calles de verdad no dan para dejarlo en medio
-function aUnLado(x, z, max = 45) { const lib = (X, Z) => { for (const V of pistas) for (const q of V.T) if (Math.abs(q.x-X) < 9 && Math.abs(q.z-Z) < 9 && Math.hypot(q.x-X, q.z-Z) < q.w+.9) return false; return true; }; for (let r = 0; r < max; r++) for (let i = 0, n = r ? 6+r*2 : 1; i < n; i++) { const a = i/n*TAU, X = x+Math.cos(a)*r, Z = z+Math.sin(a)*r; if (campo(X, Z) > 1.25 && alcanza[celda(X, Z)] < 1e9 && lib(X, Z)) return { x: X, z: Z }; } return cerca(x, z, 1.6); }
+function aUnLado(x, z, max = 45) { const lib = (X, Z) => { for (const V of pistas) for (const q of V.T) if (Math.abs(q.x-X) < 9 && Math.abs(q.z-Z) < 9 && Math.hypot(q.x-X, q.z-Z) < q.w+.9) return false; return true; }; for (let r = 0; r < max; r++) for (let i = 0, n = r ? 6+r*2 : 1; i < n; i++) { const a = i/n*TAU, X = x+Math.cos(a)*r, Z = z+Math.sin(a)*r; if (campo(X, Z) > 1.25 && cabe(X, Z) && lib(X, Z)) return { x: X, z: Z }; } return paraCoche(x, z); }
 const libreHasta = (x0, z0, x1, z1, m = .35) => { const d = Math.hypot(x1-x0, z1-z0), n = Math.ceil(d/.9); for (let i = 1; i < n; i++) if (campo(x0+(x1-x0)*i/n, z0+(z1-z0)*i/n) < m) return false; return true; };
 const ve = (a, b) => libreHasta(a.x, a.z, b.x, b.z, -.15);
 // mapa de distancias alrededor del jugador: lo siguen la Guardia y las bandas

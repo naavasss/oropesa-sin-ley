@@ -432,17 +432,26 @@ else camY = Math.PI;
             ['Tú', '¿Qué necesitas, Katy?'],
             ['Katy', 'Tráeme una cerveza bien fría del Bar La Parva. Si me la traes, te convido a un trago del bueno que te va a poner como un roble.']
           );
-          objetivo('Ve al Bar La Parva a comprar una cerveza para Katy (5 €)');
+          objetivo('Ve al Bar La Parva a por una cerveza para Katy (5 €)');
           ponMeta(LUG.bar, 2.4);
           while (dist(pos(), LUG.bar) > 4.2 || !lento()) yield;
           ponMeta(null);
           if (J.din >= 5) gana(-5);
           pitido(784, .1); pitido(1047, .14, .09);
-          nota('Has comprado una cerveza bien fría');
-          objetivo('Llévale la cerveza a Katy en los portales (lado opuesto al reloj)');
+          // al salir te la quitan de las manos
+          const caco = ladron(LUG.bar.x + Math.sin(J.a) * 4, LUG.bar.z + Math.cos(J.a) * 4);
+          globo(caco, '¡Trae p\'acá esa birra!'); grito();
+          charla(['Tú', '¡Eh! ¡Que me ha quitado la cerveza! ¡Ven aquí!']);
+          yield* alLadron(caco, 'Pilla al que te ha robado la cerveza', 'Se ha bebido la cerveza de Katy');
+          nota('¡Cerveza recuperada!'); pitido(988, .1); pitido(1319, .14, .09);
+          mis.cuenta = 16 + metrosA(rutaDe(posKaty)) / 3.6;
           ponMeta(posKaty, 2.2);
-          while (dist(pos(), posKaty) > 3.5 || !lento()) yield;
-          ponMeta(null);
+          while (dist(pos(), posKaty) > 3.5 || !lento()) {
+            objetivo('¡Corre, que se calienta! Llévasela a Katy a los portales');
+            if (mis.cuenta <= 0) falla('La cerveza ha llegado como un caldo');
+            yield;
+          }
+          mis.cuenta = null; ponMeta(null);
           yield* hablan(
             ['Katy', '¡Gloria bendita! *glup, glup* ... Toma, pega un trago tú también, que esto es mano de santo.'],
             ['Tú', '¡Ostras! Qué fuerte está esto... me siento con el doble de aguante.']
@@ -572,39 +581,58 @@ else camY = Math.PI;
           yield* hablan(
             ['DJ Herrero', '¡Ey! Menos mal que pasas por la Peña el Jaleo. Tengo la música a tope pero nos falta lo más importante.'],
             ['Tú', '¿Qué ha pasado, Herrero?'],
-            ['DJ Herrero', 'Los chavales se dejaron anoche el carro de la compra lleno de bebidas detrás del castillo. Sal por la puerta verde, vete a por él y tráelo a la puerta de la peña.'],
-            ['DJ Herrero', 'Si me lo traes entero, te regalo mi micrófono bueno. Pega unos leñazos que flipas.']
+            ['DJ Herrero', 'Dos listos nos han mangado el carro de las bebidas y se lo están bebiendo al lado del castillo. Dales un repaso y tráetelo rodando hasta aquí.'],
+            ['DJ Herrero', 'Van seis botellas: cada porrazo que te des es una menos. Si me lo traes, te regalo mi micrófono bueno. Pega unos leñazos que flipas.']
           );
-          const posCarro = cercaSeguro(-98.7, -244, 1.5);
+          // el carro, siempre en una calle por la que se puede salir rodando
+          const posCarro = paraCoche(-98.7, -244, 150, 1.9);
           const carro = hazVeh('carrito', '#d94a26', posCarro.x, posCarro.z, 0);
-          carro.fijo = true; carro.vida = 240;
+          { let b = [-1, 0]; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, l = Math.min(campo(posCarro.x + Math.sin(a) * 4, posCarro.z + Math.cos(a) * 4), campo(posCarro.x + Math.sin(a) * 2, posCarro.z + Math.cos(a) * 2)); if (l > b[0]) b = [l, a]; } carro.a = carro.va = b[1]; }
+          carro.fijo = true; carro.vida = 400;
           const mBot1 = new THREE.MeshLambertMaterial({ color: '#2f8a45' });
           const mBot2 = new THREE.MeshLambertMaterial({ color: '#d9a42a' });
+          const botes = [];
           for (let i = 0; i < 6; i++) {
             const b = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .28, 7), i % 2 ? mBot1 : mBot2);
             b.position.set(-.18 + (i % 3) * .18, .92, -.12 + Math.floor(i / 3) * .24);
-            carro.m.caja.add(b);
+            carro.m.caja.add(b); botes.push(b);
           }
+          const seis = () => { for (let i = botes.length; i < 6; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .28, 7), i % 2 ? mBot1 : mBot2); b.position.set(-.18 + (i % 3) * .18, .92, -.12 + Math.floor(i / 3) * .24); carro.m.caja.add(b); botes.push(b); } };
           mis.cosas.push(carro); mis.blip = carro;
-          objetivo('Sal de la peña, ve detrás del castillo y recupera el carro de bebidas');
+          objetivo('Sal de la peña y ve a por el carro, junto al castillo');
           ponMeta(posCarro, 2.6);
-          while (J.coche != carro) { if (carro.quemado) falla('El carro de bebidas ha ardido'); yield; }
+          while (GRAFICA.interior) yield;
+          { const c = cocheCerca('quad', '#e2661a'); if (c != J.coche) nota('Herrero te deja su quad en la puerta', 4); }
+          while (dist(pos(), posCarro) > 24) yield;
+          const listos = matones(2, posCarro.x, posCarro.z, 50);
+          globo(listos[0], '¡Este carro ya tiene dueño!');
+          ponMeta(null);
+          yield* aGuantazos(listos, 'Quítales el carro a guantazos');
+          objetivo('Súbete al carro'); ponMeta(posCarro, 2);
+          while (J.coche != carro) { if (carro.quemado) falla('El carro de bebidas ha ardido'); if (dist(J, carro) > 90) falla('Has abandonado el carro'); yield; }
           ponMeta(null); mis.blip = null;
-          objetivo('Lleva el carro de bebidas a la puerta de la Peña el Jaleo');
           const entrega = { x: posPena.x - 5.2, z: posPena.z };
+          charla(['Tú', '¡Agarraos, que esto no tiene frenos!']);
+          const D0 = rutaDe(entrega), total = metrosA(D0); mis.cuenta = 30 + total / 8.2;
           ponMeta(entrega, 3.2);
+          let choc = carro.vida, prox = 0, vienen = false;
           while (!(J.coche == carro && dist(carro, entrega) < 5.5 && lento())) {
+            objetivo(J.coche == carro ? `Baja el carro a la peña · ${botes.length} de 6 botellas` : 'Vuelve al carro');
             if (carro.quemado) falla('El carro de bebidas ha ardido');
+            if (mis.cuenta <= 0) falla('Se ha hecho de día y la bebida está caliente');
+            if (carro.vida < choc - 4) { choc = carro.vida; if (reloj > prox) { prox = reloj + 1.4; const b = botes.pop(); if (b) { carro.m.caja.remove(b); b.geometry.dispose(); } ruido(.4, 4200, .22, 0); chispa(carro.x, carro.y + 1, carro.z, '#bfe6c4', 8, 4); if (!botes.length) falla('No queda ni una botella entera'); nota(`¡Una botella menos! Quedan ${botes.length}`, 2); } }
+            if (!vienen && dist(carro, posCarro) > total * .3) { vienen = true; if (galgosEnCoche(40, 95, 2)) charla(['Un Galgo', '¡Trae para acá esas litronas!']); }
             if (J.coche != carro && dist(J, carro) > 120) falla('Has abandonado el carro');
             yield;
           }
-          ponMeta(null); carro.v = 0; baja(true); carro.fijo = false;
+          const sanas = botes.length; mis.cuenta = null; ponMeta(null); carro.v = 0; baja(true); carro.fijo = false; gana(sanas * 50);
+          mis.sub = `${sanas} botellas enteras · +${300 + sanas * 50} € y El Micrófono`; seis();
           yield* hablan(
             ['DJ Herrero', '¡Ole tú! Ya tenemos bebida para toda la noche.'],
             ['DJ Herrero', 'Lo prometido es deuda: quédate con el micrófono. ¡Úsalo con ritmo!']
           );
           partida.herrero = 1; J.carg.micro = 1; J.muni.micro = 1; J.arma = 'micro'; salva();
-          return 300;
+          gana(300); return 300;
         });
       }
     };
@@ -726,16 +754,21 @@ else camY = Math.PI;
           yield* hablan(
             ['Santi', '¡Eh! Ven a las pistas, que estoy echando humo. Los de Lagartera nos han rajado la pancarta de la Peña el Jaleo y se están riendo de todo Oropesa.'],
             ['Tú', '¿Y qué quieres hacer, Santi?'],
-            ['Santi', 'Coge estas granadas, crúzate todo el pueblo hasta el final de Calle Lagartera, sal fuera al borde oeste y préndele fuego a las 4 casas mal puestas de allí.'],
+            ['Santi', 'Coge estas granadas y el quad, sal por la Calle Lagartera y préndele fuego a las 4 casas mal puestas de allí. Ojo, que tienen vigilancia.'],
             ['Santi', 'Eso sí... mi novia Aitana es de allí. Hoy en teoría estaba en Talavera, así que tranquilo. ¡Quema las cuatro!']
           );
           J.gran = Math.max(J.gran || 0, 6);
-          nota('Ve al final de Calle Lagartera (borde oeste del mapa) · 4 casas por quemar');
+          cocheCerca('quad', '#b83227'); nota('Coge el quad de Santi y sal por la Calle Lagartera', 5);
           for (let i = 0; i < LAG.casas.length; i++) {
             const c = LAG.casas[i];
             objetivo(`Prende fuego a ${c.n} en Lagartera (${i + 1}/4)`);
             ponMeta({ x: c.x, z: c.z }, 3.4);
-            while (dist(pos(), c) > 8.5) yield;
+            let guardas = null;
+            while (dist(pos(), c) > 8.5) {
+              if (!guardas && i < 3 && dist(pos(), c) < (i ? 60 : 45)) { guardas = []; for (let k = 0; k < (i ? 2 : 1); k++) { const q = cerca(c.x + (k ? 9 : -9), c.z + 8, .8), g = nuevoActor('galgo', 'galgo' + (i + k) % 3, q.x, q.z, { hostil: true, fijo: true, arma: k ? 'escopeta' : 'pistola', vida: 50 }); mis.cosas.push(g); guardas.push(g); } globo(guardas[0], '¡Que vienen los de Oropesa!'); }
+              if (mis.cuenta != null && mis.cuenta <= 0) falla('El fuego ha llegado antes que tú');
+              yield;
+            }
             ponMeta(null);
             prendeCasaLag(c);
             if (i === 0) {
@@ -745,8 +778,9 @@ else camY = Math.PI;
               pide(3);
               yield* hablan(
                 ['Santi', '¡HOSTIA! ¡PARA TODO! Me acaba de escribir Aitana... ¡QUE NO SE FUE A TALAVERA! Está en la cuarta casa de Lagartera y el fuego llega allí.'],
-                ['Tú', '¡Mierda, Santi! Quemo el corral de esa casa y saco a Aitana ya mismo.']
+                ['Tú', '¡Mierda, Santi! Le abro un cortafuegos y la saco ya mismo.']
               );
+              mis.cuenta = 45;
             }
           }
           // Rescate de Aitana justo fuera de la 4ª casa en llamas
@@ -757,10 +791,10 @@ else camY = Math.PI;
             const g = nuevoActor('galgo', 'galgo0', gx, gz, { hostil: true, fijo: true, arma: 'pistola', vida: 65 });
             mis.cosas.push(g);
           }
-          objetivo('¡Saca a Aitana de entre las llamas de la 4ª casa de Lagartera!');
+          mis.cuenta = 40; objetivo('¡Saca a Aitana de entre las llamas, corre!');
           ponMeta(pAitana, 3.0);
-          while (dist(pos(), pAitana) > 5.5) yield;
-          ponMeta(null);
+          while (dist(pos(), pAitana) > 5.5) { if (mis.cuenta <= 0) falla('No has llegado a tiempo a por Aitana'); yield; }
+          mis.cuenta = null; ponMeta(null);
           yield* hablan(
             ['Aitana', '¡¿Pero qué habéis hecho?! ¡Habéis quemado las 4 casas de Lagartera!'],
             ['Tú', '¡Me manda Santi! ¡Sube rápido que volvemos a las pistas de Oropesa!']
@@ -769,15 +803,20 @@ else camY = Math.PI;
           nota('Aitana va contigo · ¡Llévala con Santi a las Pistas al final de Calle Ferial!');
           objetivo('Lleva a Aitana con Santi (final de Calle Ferial, detrás de la última casa)');
           ponMeta(posSanti, 3.5);
-          while (!(dist(pos(), posSanti) < 7.0 && lento())) yield;
-          ponMeta(null); limpia();
+          mis.cuenta = 60 + metrosA(rutaDe(posSanti)) / 9; galgosEnCoche(35, 80, 2); let otroCoche = reloj + 28;
+          while (!(dist(pos(), posSanti) < 7.0 && lento())) {
+            if (otroCoche && reloj > otroCoche) { otroCoche = 0; galgosEnCoche(40, 95, 2); }
+            if (mis.cuenta <= 0) falla('Aitana se ha bajado en marcha y se ha ido a su casa');
+            yield;
+          }
+          mis.cuenta = null; ponMeta(null); limpia();
           yield* hablan(
             ['Santi', '¡AITANA! ¡Estás bien! Perdóname, cariño, se nos fue un poco de las manos...'],
             ['Aitana', '¡Un poco dice! ¡Has quemado 4 casas! Ya hablaremos tú y yo, Santi...'],
             ['Santi', 'Toma 1.800 €, máquina. Me has salvado el pellejo hoy.']
           );
           partida.santi = 1; salva();
-          return 1800;
+          gana(1800); return 1800;
         });
       }
     };
@@ -950,7 +989,7 @@ else camY = Math.PI;
             ['Gabriel', 'Los Galgos han reventado la cerradura y se han llevado nuestra furgoneta con la etapa de potencia y los barriles de cerveza. La tienen escondida en la nave del Recinto Ferial.'],
             ['Gabriel', 'Sal, recupera la furgo y tráela a la puerta de Peña el Jaleo. Si lo consigues, te pago 1.200 €, te equipo hasta arriba y te consigo barra libre de por vida aquí en El Medievo.']
           );
-          const posFurgo = cercaSeguro(LUG.nave.x, LUG.nave.z, 2.5, 30);
+          const posFurgo = paraCoche(LUG.nave.x, LUG.nave.z, 60, 2.2);
           const furgo = hazVeh(2, '#1f2326', posFurgo.x, posFurgo.z, azar(TAU));
           furgo.fijo = true; furgo.vida = 340;
           // Altavoces con luces neón en el techo de la furgo de Peña el Jaleo
@@ -974,7 +1013,7 @@ else camY = Math.PI;
           }
 
           objetivo('Sal de El Medievo y ve al Recinto Ferial a por la furgo de Peña el Jaleo');
-          ponMeta(posFurgo, 3.2);
+          ponMeta(posFurgo, 3.2); while (GRAFICA.interior) yield; if (cocheCerca('rally', '#1f7ec2') != J.coche) nota('Gabriel te deja un coche en la puerta', 4);
           while (J.coche != furgo) {
             if (furgo.quemado) falla('La furgoneta de Peña el Jaleo ha ardido');
             const vivos = guardias.filter(g => !g.muerto && !g.fuera).length;
@@ -1003,7 +1042,7 @@ else camY = Math.PI;
           daMuni('subfusil', 120);
           J.chaleco = 100;
           try {
-            const pReg = cercaSeguro(posPena.x - 8, posPena.z + 6, 2.0, 20);
+            const pReg = paraCoche(posPena.x - 8, posPena.z + 6, 40, 1.6);
             const reg = hazVeh('rally', '#1f7ec2', pReg.x, pReg.z, 0);
             reg.regalo = reg.mia = true;
           } catch (e) {}
@@ -1012,7 +1051,7 @@ else camY = Math.PI;
             ['Gabriel', '¡OLE TÚ, MÁQUINA! Acabas de salvar la fiesta de Peña el Jaleo.'],
             ['Gabriel', 'Te dejo un Rally 4x4 en la puerta, munición y chaleco a tope... ¡y dile a Ángel que tienes barra libre gratis en El Medievo!']
           );
-          return 1200;
+          gana(1200); return 1200;
         });
       }
     };
@@ -1178,13 +1217,14 @@ else camY = Math.PI;
     const cuttyGroup = [];
     const CUTTY = [['blanco', 'Blanco'], ['alejandro', 'Alejandro'], ['vazquez', 'Vázquez']];
     // van de bar en bar por las calles, con el mismo buscador de caminos que guía al jugador
-    let rutaD = null, rutaI = -1; const corro = { fin: 0, harto: 0 }; // se paran y arrancan los tres a la vez
+    let rutaD = null, rutaI = -1; const corro = { fin: 0, harto: 0, g: null }; // se paran y arrancan los tres a la vez
     const haciaBar = () => { if (rutaI != idxBarCutty) { rutaI = idxBarCutty; rutaD = rutaHasta(rutaBares[rutaI].x, rutaBares[rutaI].z); } return rutaD; };
     CUTTY.forEach(([look, nombre_], i) => {
       const p0 = cercaSeguro(rutaBares[0].x + (i - 1) * 1.4, rutaBares[0].z + (i % 2) * 1.2, .8);
       const a = nuevoActor('ami', look, p0.x, p0.z, { intocable: true, arma: null });
       a.nombre = nombre_; a.offX = (i - 1) * 1.25; a.offZ = i % 2 ? 1 : -.4; a.fase = i * 1.7; a.tc = 0; a.qx = p0.x; a.qz = p0.z; a.tq = 2; a.atasco = 0;
       a.guion = (e, ddt) => {
+        if (corro.g) return corro.g(e, ddt);
         const bar = rutaBares[idxBarCutty], enSitio = campo(bar.x + e.offX, bar.z + e.offZ) > .55;
         const tx = bar.x + (enSitio ? e.offX : e.offX * .3), tz = bar.z + (enSitio ? e.offZ : e.offZ * .3);
         const mira = (x, z, k) => { e.a += angulo(Math.atan2(x - e.x, z - e.z) - e.a) * Math.min(1, ddt * k); };
@@ -1194,11 +1234,7 @@ else camY = Math.PI;
         if (corro.fin > reloj && dist(e, J) < 9 && !J.coche) { e.v = 0; e.tq = 2; mira(J.x, J.z, 6); return; }
         const d = Math.hypot(tx - e.x, tz - e.z);
         if (d < .6 || d < 1.6 && e.v == 0) { e.v = 0; const o = cuttyGroup[(i + 1) % cuttyGroup.length]; if (o && o != e && dist(o, e) < 5) mira(o.x, o.z, 2.5); return; }
-        if ((e.tc -= ddt) <= 0) { // siguiente punto al que se puede ir en línea recta sin tocar pared
-          e.tc = dist(e, pos()) > 120 ? 1.2 : .35;
-          if (d < 14 && libreHasta(e.x, e.z, tx, tz, .4)) e.meta = [tx, tz];
-          else { const L = camino(haciaBar(), e.x, e.z); let k = Math.min(1, L.length - 1); for (let q = Math.min(9, L.length - 1); q > k; q--) if (libreHasta(e.x, e.z, L[q][0], L[q][1], .5)) { k = q; break; } e.meta = L.length ? L[k] : [tx, tz]; }
-        }
+        rumbo(e, haciaBar(), tx, tz, d, { dt: ddt, s: dist(e, pos()) > 120 ? 1.2 : .35 });
         if ((e.tq -= ddt) <= 0) { e.tq = 2; e.atasco = Math.hypot(e.x - e.qx, e.z - e.qz) < .5 ? e.atasco + 1 : 0; e.qx = e.x; e.qz = e.z;
           if (e.atasco > 3 && dist(e, pos()) > 30 && e.meta) { e.x = e.meta[0]; e.z = e.meta[1]; e.atasco = 0; } }
         const lider = cuttyGroup[0], ultimo = Math.max(...cuttyGroup.map(o => dist(o, lider)));
@@ -1217,22 +1253,65 @@ else camY = Math.PI;
     const puntoCutty = {
       id: 'cuttysark', n: 'Testigos del CuttySark', ic: '', c: '#d4a62a', trab: 1,
       x: cuttyGroup[0].x, z: cuttyGroup[0].z, m: new THREE.Group(),
-      txt: 'Brindar con Testigos del CuttySark',
-      f: () => {
-        if (reloj < tRonda) return charla([unoDeEllos(), '¡Aguanta un poco, máquina, que todavía estamos digiriendo la última ronda!']);
-        tRonda = reloj + 35;
-        tomaCopa('Ronda de Cutty Sark', 0, elegir([
-          ['Blanco', '¡POR EL CUTTY SARK! ¡Un chupito contigo y nos vamos al siguiente bar!'],
-          ['Alejandro', '¡Eh! ¡Tú eres de los nuestros! Toma un trago que hoy no se duerme en Oropesa.'],
-          ['Vázquez', '¡Testigos del CuttySark presentes! ¡Salud y a liarla por la plaza!']
-        ]), 45, 16);
-        chispa(J.x, alto(J.x, J.z) + 1.4, J.z, '#ffd24a', 10, 4);
-        if (!partida.cutty) {
-          partida.cutty = 1; gana(200); salva();
-          aviso('¡Testigo Honorífico!', 'Has sobrevivido a la ronda · +200 €', 'bien');
-        }
-      }
+      get txt() { return partida.ronda ? 'Hablar con los Testigos del CuttySark' : 'Hablar con los Testigos del CuttySark (Misión)'; },
+      f: () => abreTienda('Testigos del CuttySark', () => [
+        { n: 'La ronda del CuttySark', s: partida.ronda ? 'Repetir la misión · +300 €' : 'Misión · carrera, pelea y fuga por los bares · +900 €', p: 0, no: !!mis, f: () => { cierraTienda(); trabajo('La ronda del CuttySark', rondaCutty); } },
+        { n: 'Brindar con ellos', s: 'Gratis · +45 salud', p: 0, no: reloj < tRonda, f: () => { cierraTienda(); brindis(); } }
+      ])
     };
+    const brindis = () => {
+      tRonda = reloj + 35;
+      tomaCopa('Ronda de Cutty Sark', 0, elegir([
+        ['Blanco', '¡POR EL CUTTY SARK! ¡Un chupito contigo y nos vamos al siguiente bar!'],
+        ['Alejandro', '¡Eh! ¡Tú eres de los nuestros! Toma un trago que hoy no se duerme en Oropesa.'],
+        ['Vázquez', '¡Testigos del CuttySark presentes! ¡Salud y a liarla por la plaza!']
+      ]), 45, 16);
+      chispa(J.x, alto(J.x, J.z) + 1.4, J.z, '#ffd24a', 10, 4);
+      if (!partida.cutty) { partida.cutty = 1; gana(200); salva(); aviso('¡Testigo Honorífico!', 'Has sobrevivido a la ronda · +200 €', 'bien'); }
+    };
+    // La ronda: carrera al bar, pelea en la puerta, chupitos con buen pulso y fuga en coche hasta la peña
+    function* rondaCutty() {
+      const primera = !partida.ronda, G = cuttyGroup, nom = Object.fromEntries(CUTTY.map(([k, n]) => [k, n]));
+      mis.tit = '¡Ronda completada!'; mis.titMal = 'La ronda se ha ido al traste'; J.amparo = true; mis.amigos = G;
+      mis.fin = () => { corro.g = null; corro.harto = reloj + 15; for (const e of G) { if (e.dentro) { const q = cerca(pos().x + azar(3, -3), pos().z + azar(3, -3), .7); e.x = q.x; e.z = q.z; } e.dentro = e.guardia = false; e.m.visible = true; e.meta = null; } };
+      if (J.coche) { baja(true); }
+      corro.g = e => { e.v = 0; e.a = Math.atan2(J.x - e.x, J.z - e.z); };
+      yield* hablan(['Blanco', '¡Hombre, el sobrino de Ventura! Hoy toca ronda. ¡El último en llegar al bar, paga!'], ['Alejandro', 'Tú no bebes, que luego conduces.']);
+      // 1. carrera a pie
+      const bares = rutaBares.filter(b => dist(b, J) > 45).sort((a, b) => dist(a, J) - dist(b, J)), bar = bares[0] || rutaBares[(idxBarCutty + 1) % 4], D = rutaDe(bar), V = { blanco: 5.0, alejandro: 4.7, vazquez: 5.25 }, llegado = [];
+      ponMeta(bar, 2.4);
+      for (const n of ['3', '2', '1']) { aviso(n); pitido(520, .15, 0, 'square', .09); const t = reloj + .7; while (reloj < t) { J.v = 0; yield; } }
+      aviso('¡Ya!', 'Mayús para esprintar', 'bien'); pitido(1040, .4, 0, 'square', .09);
+      corro.g = (e, dt) => { const q = { x: bar.x + e.offX * .8, z: bar.z + e.offZ * .8 }; if (!llegado.includes(e)) { if (correA(e, dt, D, campo(q.x, q.z) > .5 ? q : bar, V[e.look] * (.94 + .06 * Math.sin(reloj * .7 + e.fase))) || dist(e, bar) < 2.6) { llegado.push(e); globo(e, llegado.length == 1 ? '¡Primero!' : '¡Ya estoy!'); } } else { e.v = 0; e.a += angulo(Math.atan2(J.x - e.x, J.z - e.z) - e.a) * Math.min(1, dt * 5); } };
+      const t0 = reloj; let puesto = 0;
+      while (dist(J, bar) > 3.4 || J.coche) { const m = metrosA(D, J); puesto = 1 + G.filter(e => llegado.includes(e) || metrosA(D, e) < m).length; objetivo(J.coche ? '¡A pie, tramposo!' : `¡El último paga! Vas ${puesto}º · ${Math.round(m)} m`); if (reloj - t0 > 110) falla('Se han cansado de esperarte'); yield; }
+      puesto = llegado.length + 1; ponMeta(null);
+      if (puesto == 4) { gana(-20); aviso('Último', 'Te toca pagar: -20 €', 'mal'); } else { const n = [200, 100, 50][puesto - 1]; gana(n); aviso(`¡${puesto}º!`, `+${n} €`, 'bien'); HAB.sube('resistencia', 1.5); }
+      for (const e of G) if (dist(e, J) > 14) { const q = cerca(bar.x + e.offX * 2, bar.z + e.offZ * 2, .6); e.x = q.x; e.z = q.z; }
+      yield* pausa_(.8);
+      // 2. pelea en la puerta
+      const L = matones(4, bar.x, bar.z, 48); globo(L[0], '¡Este bar es de Los Galgos!'); corro.g = guionAmigo;
+      yield* hablan(['Vázquez', '¿De quién dices que es el bar? ¡Sujétame el vaso!']);
+      yield* aGuantazos(L, 'Pelea junto a los Testigos');
+      J.vida = Math.max(J.vida, 70); aviso('¡Bar despejado!', '', 'bien');
+      // 3. servir los chupitos con pulso
+      corro.g = (e, dt) => { const d = dist(e, J); if (d > 2.6) andaA(e, J.x, J.z, 4.5, dt); else { e.v = 0; e.a += angulo(Math.atan2(J.x - e.x, J.z - e.z) - e.a) * Math.min(1, dt * 6); } };
+      yield* hablan(['Alejandro', 'Tú sirves. ¡Sin derramar ni gota!']);
+      const bien = yield* ritmo('Sirve los chupitos', 4, 1.05);
+      if (bien) gana(bien * 40); aviso(bien == 4 ? '¡Pulso de cirujano!' : bien ? `${bien} de 4` : 'Todo por el suelo', bien ? `+${bien * 40} €` : 'Vaya mano', bien > 1 ? 'bien' : 'mal');
+      // 4. fuga en coche
+      petardo(bar.x + 6, bar.z + 4, .8); J.amparo = false; pide(2);
+      const co = cocheCerca('ber', '#27406b', 3); co.vida = co.V.vida; for (const e of G) e.dentro = false; corro.g = sigueme;
+      yield* hablan(['Blanco', '¡La Guardia! ¡Todos al coche, que conduce este!']);
+      mis.blip = co; let sub = 0;
+      while (!(J.coche && plazas(J.coche) >= 3 && G.every(e => e.dentro))) { objetivo(!J.coche ? 'Sube al coche' : plazas(J.coche) < 3 ? 'Aquí no cabéis los cuatro: busca un coche' : 'Espera, que suben los Testigos'); if (J.coche == co) mis.blip = null; if (J.coche && plazas(J.coche) >= 3) { if (!sub) sub = reloj + 4; if (reloj > sub) for (const e of G) if (dist(e, pos()) < 30) e.dentro = true; } yield; }
+      mis.blip = null; const fin = { x: posPena.x - 5.2, z: posPena.z }, D2 = rutaDe(fin); mis.cuenta = 35 + metrosA(D2) / 8.5; ponMeta(fin, 3.6);
+      charla(['Vázquez', elegir(['¡Písale, que nos cogen!', '¡A la peña, a la peña!'])]); let grita = reloj + 9;
+      while (!(J.coche && dist(pos(), fin) < 6.5 && lento())) { objetivo(J.coche ? 'Llévalos a la Peña el Jaleo' : 'Vuelve al coche con los Testigos'); if (mis.cuenta <= 0) falla('Se han mareado y se han bajado'); if (reloj > grita && callados()) { grita = reloj + azar(13, 8); charla(elegir([['Alejandro', '¡Mis gafas! ¡Frena un poco!'], ['Blanco', '¡Por ahí no, por la otra!'], ['Vázquez', '¡Que nos adelantan!'], ['Alejandro', '¡Esto es mejor que la feria!']])); } yield; }
+      mis.cuenta = null; ponMeta(null); limpia(); fuegos(fin.x, fin.z, 6);
+      yield* hablan(['Blanco', '¡Vaya ronda! Ya eres Testigo del CuttySark.']);
+      const n = primera ? 900 : 300; partida.ronda = (partida.ronda || 0) + 1; partida.cutty = 1; mis.sub = `+${n} €`; salva(); gana(n); return n;
+    }
     PUNTOS.push(puntoCutty);
 
     /* ---- 19. GUSI (ratio reducido) ---- */
@@ -1249,28 +1328,28 @@ else camY = Math.PI;
           yield* hablan(
             ['Gusi', '¡Shhh! ¿Has visto el susto que le he metido al personal? Jeje...'],
             ['Tú', 'Gusi, un día te van a encerrar en el cuartelillo.'],
-            ['Gusi', 'Qué va, si tengo un plan mejor. He escondido una caja de petardos gordos cerca del Recinto Ferial. Tráemela aquí y nos echamos unas risas.']
+            ['Gusi', 'Qué va, si tengo un plan mejor: tres petardos de los gordos y tres sitios. Los pones, enciendes la mecha y a correr. ¡Vas contrarreloj!']
           );
-          const pPet = sitio(2680, 390, 2.2);
-          const cajaM = new THREE.Mesh(gBot, mBot);
-          cajaM.scale.setScalar(1.8);
-          cajaM.position.set(pPet.x, alto(pPet.x, pPet.z) + .8, pPet.z);
-          E.add(cajaM); mis.mallas.push(cajaM);
-          objetivo('Recoge la caja de petardos de Gusi cerca del Recinto Ferial');
-          ponMeta(pPet, 2.4);
-          while (dist(pos(), pPet) > 3.6) { cajaM.rotation.y = reloj * 2.5; yield; }
-          E.remove(cajaM); ponMeta(null);
-          pitido(784, .1); pitido(1175, .14, .09); pide(1);
-          objetivo('Despista a la Guardia');
+          for (let k = 1; k <= 3; k++) {
+            const P = callePunto(32, 62 + k * 12);
+            ponMeta(P, 2.2); mis.cuenta = 16 + metrosA(rutaDe(P)) / 3.3;
+            while (!(dist(pos(), P) < 3 && lento())) { objetivo(`Coloca el petardo ${k} de 3`); if (mis.cuenta <= 0) falla('Se te ha apagado la mecha por el camino'); yield; }
+            ponMeta(null); mis.cuenta = null;
+            const m = new THREE.Mesh(gBot, mBot); m.scale.set(.6, 1.5, .6); m.position.set(P.x, alto(P.x, P.z) + .3, P.z); E.add(m); mis.mallas.push(m);
+            charla(['Tú', elegir(['¡Mecha encendida! ¡Pies para qué os quiero!', '¡Que revienta, que revienta!', '¡Fuego en el agujero!'])]);
+            const t0 = reloj + 3.6; let tic = 0;
+            while (reloj < t0) { objetivo(`¡Corre! Revienta en ${Math.ceil(t0 - reloj)}`); if (reloj > tic) { tic = reloj + .3; pitido(1500, .04, 0, 'square', .05); chispa(P.x, alto(P.x, P.z) + .7, P.z, '#ffd27a', 2, 2); } yield; }
+            E.remove(m); petardo(P.x, P.z, 1.2); if (dist(pos(), P) > 9) { gana(40); aviso('¡Pum!', '+40 € por salir a tiempo', 'bien'); }
+            if (k == 2) { pide(1); charla(['Tú', '¡La Guardia! Pues queda el mejor…']); } if (k == 3) pide(2);
+            yield* pausa_(.8);
+          }
+          objetivo('¡A esconderse! Despista a la Guardia');
           yield* espera(() => !estrellas);
-          const destG = gusiActor && !gusiActor.fuera ? gusiActor : LUG.ventura;
-          objetivo('Llévale los petardos a Gusi');
-          ponMeta(destG, 2.4);
-          while (dist(pos(), destG) > 3.8 || !lento()) yield;
-          ponMeta(null);
-          yield* hablan(['Gusi', '¡Brutal! Con esto montamos la verbena nosotros solos. Toma, pa ti y unas granadas de regalo.']);
+          { const P = pos(); fuegos(P.x + Math.sin(camY) * 30, P.z + Math.cos(camY) * 30, 9); }
+          yield* llama('Gusi', '¡Brutal! ¡Se ha oído hasta en Lagartera! Mira al cielo, que esta va por ti. Y toma, unas granadas de regalo.');
+          yield* pausa_(3);
           partida.gusi = 1; J.gran = (J.gran || 0) + 3; salva();
-          return 400;
+          gana(400); return 400;
         });
       }
     };

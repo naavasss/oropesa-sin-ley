@@ -38,7 +38,9 @@ function fisica(c, dt, gas, freno, dir, mano) {
   c.dr = mez(c.dr, av > 4 && suelo ? lim((Math.abs(ang)-.1)/.32, 0, 1) : 0, 1-Math.exp(-dt*9)); c.mano = !!mano;
   // marcas, humo y polvo
   if (Math.hypot(c.x-foco.x, c.z-foco.z) < 60) { const der = suelo && !V.mudo && (c.dr > .3 || freno && av > 11 && c.v > 0 || c.quema && yo), pol = yo && J.tierra; for (const k of V.mo ? [0] : [-1, 1]) huella(c, k, der && !pol); const bx = c.x-Math.sin(c.a)*1.3, bz = c.z-Math.cos(c.a)*1.3; if (der && Math.random() < dt*(LLU.k > .3 ? 8 : 26)) humo(bx+azar(.7, -.7), c.y+.2, bz+azar(.7, -.7), pol ? '#b99b6b' : LLU.k > .3 ? '#cfd8df' : '#e2d8c8', 1, .7, .7); else if (pol && av > 6 && Math.random() < dt*av) humo(bx, c.y+.15, bz, '#c2a678', 1, .8, .9); if (c.pin && av > 6 && Math.random() < dt*20) chispa(c.x+Math.cos(c.a)*c.pin*V.hw, c.y+.08, c.z-Math.sin(c.a)*c.pin*V.hw, '#ffd27a', 1, 2.5); if (yo && c.dr > .55 && av > 9) HAB.sube('volante', dt*.35); }
-  c.x += (Math.sin(c.va)*c.v+c.kx)*dt; c.z += (Math.cos(c.va)*c.v+c.kz)*dt; c.a += c.kw*dt; c.va += c.kw*dt*.6; const k = Math.exp(-dt*4.4); c.kx *= k; c.kz *= k; c.kw *= Math.exp(-dt*5.5); pared(c, dt); vertical(c, dt); }
+  const x0 = c.x, z0 = c.z; c.x += (Math.sin(c.va)*c.v+c.kx)*dt; c.z += (Math.cos(c.va)*c.v+c.kz)*dt; c.a += c.kw*dt; c.va += c.kw*dt*.6; const k = Math.exp(-dt*4.4); c.kx *= k; c.kz *= k; c.kw *= Math.exp(-dt*5.5); pared(c, dt); vertical(c, dt);
+  // encajado en una esquina: si las ruedas giran pero el coche no avanza, se queda sin velocidad (y así se puede salir marcha atrás)
+  if (Math.abs(c.v) > 1.2 && Math.hypot(c.x-x0, c.z-z0) < Math.abs(c.v)*dt*.35) { c.tope = (c.tope || 0)+dt; if (c.tope > .1) c.v *= Math.exp(-dt*14); } else c.tope = 0; }
 
 // alto y bajo: si la calle cae más deprisa que la gravedad, el coche vuela y luego aterriza con su golpe
 function vertical(c, dt) { const s = alto(c.x, c.z), G = 13; if (!(dt > 0) || Math.abs(s-c.y) > 3) { c.y = s; c.vs = c.vy = 0; c.aire = false; return; }
