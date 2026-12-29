@@ -1,4 +1,4 @@
-OROPESA SIN LEY v14 (escala real 1:1) - CREDITOS Y LICENCIAS
+OROPESA SIN LEY v15 (escala real 1:1) - CREDITOS Y LICENCIAS
 
 Datos y referencias del mapa (tambien visibles en el menu del juego)
 - Plano: (c) Instituto Geografico Nacional (IGN), CC BY 4.0, y Catastro
@@ -9,6 +9,7 @@ Datos y referencias del mapa (tambien visibles en el menu del juego)
   (c) colaboradores de OpenStreetMap, licencia ODbL (https://www.openstreetmap.org/copyright)
 - Suelo de todo el mapa: foto aerea PNOA (archivo afueras.js), (c) Instituto Geografico Nacional, CC BY 4.0, reducida y con el color ajustado
 - Edificios de las afueras: Direccion General del Catastro (consulta del 29-12-2026)
+- Tapias y patios: lindes de parcela de la Direccion General del Catastro (consulta del 29-12-2026) y foto aerea PNOA, (c) Instituto Geografico Nacional, CC BY 4.0
 - Fachadas: Wikimedia Commons y "multimodaal" en Mapillary, CC BY-SA 4.0
 
 Bibliotecas

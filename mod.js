@@ -577,7 +577,7 @@ else camY = Math.PI;
             ['DJ Herrero', 'Van seis botellas: cada porrazo que te des es una menos. Si me lo traes, te regalo mi micrófono bueno. Pega unos leñazos que flipas.']
           );
           // el carro, siempre en una calle por la que se puede salir rodando
-          const posCarro = paraCoche(-98.7, -244, 150, 1.9);
+          const posCarro = paraCoche(-48, -236, 150, 2.6);
           const carro = hazVeh('carrito', '#d94a26', posCarro.x, posCarro.z, 0);
           { let b = [-1, 0]; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, l = Math.min(campo(posCarro.x + Math.sin(a) * 4, posCarro.z + Math.cos(a) * 4), campo(posCarro.x + Math.sin(a) * 2, posCarro.z + Math.cos(a) * 2)); if (l > b[0]) b = [l, a]; } carro.a = carro.va = b[1]; }
           carro.fijo = true; carro.vida = 400;
