@@ -1,7 +1,7 @@
 /* ==========================================================================
    MOD PERSONALIZADO OROPESA SIN LEY v5
    - Fix definitivo barra de vida (Katy): cero parpadeo y cura/respawn correcto
-   - Pistas de Fútbol Sala + Santi al final de Calle Ferial (detrás de la última casa)
+   - Pistas de la Calle Ferial (fútbol sala y baloncesto 3x3) + Santi
    - Lagartera fuera del pueblo, al oeste en el borde del mapa al final de Calle Lagartera (4 casas chuecas)
    - Gabriel (El Medievo / Peña el Jaleo): misión "El altavoz secuestrado" + barra libre en El Medievo
    - Todo lo anterior: Katy, Gusi (ratio bajo), Peña el Jaleo (interior 3D hormigón y uralita),
@@ -41,7 +41,7 @@
       vazquez:   { cara: 'vazquez', camisa: '#1b1c20', plumas: ['#23252d', '#191a21'], forro: '#303137', cremallera: '#08080a', pan: '#131316', zap: '#3b3c41', pelo: '#54463a', piel: '#e4b49a' }
     });
     Object.assign(VOZ, {
-      Katy: 132, Gusi: 215, 'DJ Herrero': 162, Santi: 118, Aitana: 255,
+      Pedri: 128, Miguel: 176, Katy: 132, Gusi: 215, 'DJ Herrero': 162, Santi: 118, Aitana: 255,
       Ángel: 145, Gabriel: 158, Daniela: 248, 'Doner Kebab': 138,
       Aliko: 195, Carrasquilla: 140, Alejandro: 150, Blanco: 172, 'Vázquez': 188
     });
@@ -183,10 +183,9 @@
     }
 
     /* ---- 4. Coordenadas de las Pistas de Santi y de Lagartera (para colisiones SDF) ---- */
-    // Pistas de Fútbol Sala: al final del todo de Calle Ferial (termina en 596.8, -288),
-    // justo detrás de la última casa (x=[591.7, 598], z=[-282.8, -270.7]), en el límite del pueblo.
-    const posPistas = { x: 617, z: -281 };
-    const posSanti  = { x: 601.5, z: -287.5 };
+    // Pistas de la Calle Ferial: en su terreno, a la izquierda de la calle (ver PISTAS en mapa.js y pistas.js). Santi espera en la acera, junto a la puerta.
+    const posPistas = { x: PISTAS.p(0, -.55)[0], z: PISTAS.p(0, -.55)[1] };
+    const posSanti  = { x: PISTAS.p(-24.2, 6.5)[0], z: PISTAS.p(-24.2, 6.5)[1] };
 
     // Lagartera: FUERA del pueblo, al oeste en el borde del mapa al final de Calle Lagartera
     // (Calle Lagartera acaba en x=-598, z=347.3, donde acababa el mapa hasta la v13).
@@ -282,14 +281,6 @@
       // 1. Interiores cerrados
       const r = buscaInteriorEn(x, z, 12);
       if (r) return sdfInterior(r, x, z);
-
-      // 2. Pistas de Fútbol Sala + pasillo desde el final de Calle Ferial (596.8, -288)
-      if (x >= 582 && x <= 638 && z >= -304 && z <= -266) {
-        const dPaso  = sdfRectInterior(x, z, 582, 607, -299, -283.3);
-        const dPista = sdfRectInterior(x, z, 603, 631, -290, -272);
-        const dZona  = Math.max(dPaso, dPista);
-        return Math.max(campoOrig(x, z), dZona);
-      }
 
       // 3. Lagartera fuera del pueblo (oeste, al final de Calle Lagartera en x=-598, z=347.3)
       if (x >= -686 && x <= -581 && z >= 310.4 && z <= 398.4) {
@@ -630,37 +621,57 @@ else camY = Math.PI;
     };
     pHerrero.m = senal(pHerrero, 1.2, 1.1); PUNTOS.push(pHerrero);
 
-    /* ---- 9. PISTAS DE FÚTBOL SALA (final del todo de Calle Ferial, detrás última casa) + SANTI ---- */
-    MONUMENTOS.push({ n: 'Pistas de Fútbol Sala', x: posPistas.x, z: posPistas.z, r: 22 });
+    /* ---- 9. PISTAS DE LA CALLE FERIAL (fútbol sala 40×20 y baloncesto 3×3, con gradas) + SANTI ---- */
+    MONUMENTOS.push({ n: 'Pistas de la Calle Ferial', x: posPistas.x, z: posPistas.z, r: 30 });
     (() => {
-      const g = new THREE.Group();
-      const y0 = alto(posPistas.x, posPistas.z);
-      const red_ = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'); q.strokeStyle = '#fff'; q.lineWidth = 3.4; for (const d of [-64, 0, 64]) { q.beginPath(); q.moveTo(d, 0); q.lineTo(d + 64, 64); q.moveTo(d + 64, 0); q.lineTo(d, 64); q.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
-      const malla = (w, h, x, y, z, ry, paso, col, rx = 0) => { const p = new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / paso, u.getY(i) * h / paso); const q = new THREE.Mesh(p, new THREE.MeshLambertMaterial({ map: red_, color: color(col), alphaTest: .3, side: THREE.DoubleSide })); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); g.add(q); };
-      levanta(o => {
-        // pavimento poroso pintado, con las mismas medidas y a la misma altura que antes
-        o.con('hormigon', () => { o.caja(-21, -.9, -7.5, 18, .99, 8, '#c9c3b4'); o.caja(0, -.9, 0, 28.3, 1.0, 18.3, '#b9b6ae'); });
-        o.con('asfalto', () => { o.caja(0, 0, 0, 28, .12, 18, '#6f9a60'); o.caja(0, 0, 0, 24, .17, 14, '#4a86bd'); });
-        const L = '#eef0ea', lin = (x, z, w, d) => o.caja(x, .1, z, w, .083, d, L); for (const s of [-1, 1]) { lin(0, s * 7, 24.1, .1); lin(s * 12, 0, .1, 14); } lin(0, 0, .1, 14);
-        const arco = (cx, cz, r, a0, a1, n) => { for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, P = (a, k) => [cx + Math.cos(a) * k, .184, cz + Math.sin(a) * k]; o.cara([P(p, r - .05), P(q, r - .05), P(q, r + .05), P(p, r + .05)], L, [cx, -5, cz]); } };
-        arco(0, 0, 2.07, 0, 6.2832, 40); for (const s of [-1, 1]) { const b = s > 0 ? Math.PI : 0; arco(s * 12, -1.6, 3, s > 0 ? Math.PI : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : 0, 14); arco(s * 12, 1.6, 3, s > 0 ? Math.PI / 2 : 0, s > 0 ? Math.PI : Math.PI / 2, 14); lin(s * 9, 0, .1, 3.2); o.tubo(s * 6, .172, 0, .1, .1, .012, 12, L); }
-        // porterías reglamentarias: palos a franjas y arco trasero
-        for (const s of [-1, 1]) { const px = s * 11.8; for (const z of [-1.6, 1.6]) { for (let i = 0; i < 7; i++) o.caja(px, .12 + i * .29, z, .1, .29, .1, i % 2 ? '#c4231f' : '#f4f4f0'); o.geo(new THREE.CylinderGeometry(.03, .03, 1.02, 7), '#d9dcde', px + s * .5, .2, z, 0, 0, Math.PI / 2); o.geo(new THREE.CylinderGeometry(.03, .03, 2.05, 7), '#d9dcde', px + s * .62, 1.15, z, 0, 0, s * .36); } for (let i = 0; i < 11; i++) o.caja(px, 2.08, -1.5 + i * .3, .1, .1, .3, i % 2 ? '#f4f4f0' : '#c4231f'); o.geo(new THREE.CylinderGeometry(.03, .03, 3.2, 7), '#d9dcde', px + s * 1.0, .2, 0, Math.PI / 2); }
-        // valla: postes redondos con larguero
-        for (const z of [-8.8, 8.8]) { for (let x = -13; x <= 13; x += 3.25) { o.tubo(x, -.6, z, .045, .045, 3.15, 8, '#4f6a58'); o.tubo(x, 2.55, z, .055, .02, .05, 8, '#4f6a58'); } o.geo(new THREE.CylinderGeometry(.028, .028, z < 0 ? 22.75 : 26, 7), '#4f6a58', z < 0 ? 1.62 : 0, 2.48, z, 0, 0, Math.PI / 2); }
-        for (const fx of [-12, 12]) { o.tubo(fx, -.4, -8.7, .11, .07, 5.6, 10, '#6d777c'); o.caja(fx, 5.1, -8.62, 1.1, .08, .1, '#5a6268'); for (const s of [-.35, .35]) o.bisel(fx + s, 5.05, -8.45, .5, .34, .22, '#33383c', .03); }
-        o.con('madera', () => { for (let i = 0; i < 4; i++) o.caja(-5, .5, -8.32 + i * .14, 3.2, .045, .12, '#a87642'); for (let i = 0; i < 2; i++) o.caja(-5, .72 + i * .16, -8.42, 3.2, .12, .04, '#a87642'); }); for (const x of [-6.4, -5, -3.6]) { o.caja(x, 0, -8.1, .06, .5, .5, '#3a4045'); o.caja(x, .5, -8.4, .05, .5, .05, '#3a4045'); }
-      }, posPistas.x, y0, posPistas.z);
-      brillo(b => { for (const fx of [-12, 12]) for (const s of [-.35, .35]) b.caja(fx + s, 5.1, -8.33, .42, .24, .02, '#fff3c4'); }, posPistas.x, y0, posPistas.z);
-      for (const fx of [-12, 12]) GRAFICA.foco({ x: posPistas.x + fx * .8, y: y0 + 5, z: posPistas.z - 6.5, r: 24, c: '#fff0cc', k: 1.5, si: () => LUZ.uNo.value > 0 });
-      malla(26, 2.45, 0, 1.25, 8.8, 0, .34, '#8fa396'); malla(22.75, 2.45, 1.62, 1.25, -8.8, 0, .34, '#8fa396');
-      for (const s of [-1, 1]) { const px = s * 11.8; malla(3.2, 2.15, px + s * .74, 1.12, 0, Math.PI / 2, .2, '#ffffff', 0); for (const z of [-1.6, 1.6]) malla(.75, 2.0, px + s * .4, 1.1, z, 0, .2, '#ffffff'); }
-      // Cartel mirando al oeste (final de Calle Ferial)
-      const mRot = rotulo('PISTAS FÚTBOL SALA', '#1f5fa8', 512, 112);
-      const car = new THREE.Mesh(new THREE.BoxGeometry(3.8, .8, .12), [mMarco, mMarco, mMarco, mMarco, mRot, mRot]);
-      car.position.set(-13.8, 2.8, -5.0); car.rotation.y = -Math.PI / 2; g.add(car);
-      g.position.set(posPistas.x, y0, posPistas.z);
-      E.add(g);
+      const P = PISTAS, [F, B] = P.L, giro = (g, q) => { g.rotation.order = 'YXZ'; g.rotation.set(-Math.atan(q.sz), P.r, Math.atan(q.sx)); }, L = '#f1f2ec', VERDE = '#4d6b5e', GRIS = '#8d9599';
+      const red_ = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'); q.strokeStyle = '#fff'; q.lineWidth = 3.4; for (const d of [-64, 0, 64]) { q.beginPath(); q.moveTo(d, 0); q.lineTo(d + 64, 64); q.moveTo(d + 64, 0); q.lineTo(d, 64); q.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })(), mRed = {};
+      const malla = (g, w, h, x, y, z, ry, paso, col, rx = 0) => { const p = new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / paso, u.getY(i) * h / paso); const q = new THREE.Mesh(p, mRed[col] || (mRed[col] = new THREE.MeshLambertMaterial({ map: red_, color: color(col), alphaTest: .3, side: THREE.DoubleSide }))); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); g.add(q); };
+      const lineas = o => { const Y = .012, lin = (x, z, w, d, c = L, y = 0) => o.caja(x, 0, z, w, .035 + y, d, c), arco = (cx, cz, r, a0, a1, n, c = L, g = .04) => { for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, f = (a, k) => [cx + Math.cos(a) * k, .036, cz + Math.sin(a) * k]; o.cara([f(p, r - g), f(q, r - g), f(q, r + g), f(p, r + g)], c, [cx, -5, cz]); } }, sector = (cx, cz, r, a0, a1, n, c) => { for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n; o.cara([[cx, .02, cz], [cx + Math.cos(p) * r, .02, cz + Math.sin(p) * r], [cx + Math.cos(q) * r, .02, cz + Math.sin(q) * r]], c, [cx, -5, cz]); } }; return { lin, arco, sector }; };
+      const valla = (g, y, tr, h) => { const L_ = tr.map(a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; }); levanta(o => { for (const a of L_) for (let i = 1; i < a.length; i++) { const [p, q] = [a[i - 1], a[i]], D = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(D / 3)), an = Math.atan2(q[0] - p[0], q[1] - p[1]); o.con('hormigon', () => { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; o.caja(m[0], -.9, m[1], Math.abs(q[0] - p[0]) + .22, 1.08, Math.abs(q[1] - p[1]) + .22, '#bcb8ae'); }); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n; o.tubo(x, .1, z, .04, .04, h, 8, VERDE); o.tubo(x, h + .1, z, .055, .02, .05, 8, VERDE); } for (const y of [h + .06, h * .5]) { const c = new THREE.CylinderGeometry(.026, .026, D, 6); c.rotateX(Math.PI / 2); o.geo(c, VERDE, (p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2, 0, an, 0); } } }, 0, 0, 0, 0, true, g); for (const a of L_) for (let i = 1; i < a.length; i++) { const [p, q] = [a[i - 1], a[i]], D = Math.hypot(q[0] - p[0], q[1] - p[1]); malla(g, D, h - .1, (p[0] + q[0]) / 2, .15 + (h - .1) / 2, (p[1] + q[1]) / 2, Math.atan2(-(q[1] - p[1]), q[0] - p[0]), .3, '#9db3a6'); } };
+
+      // --- pista grande: fútbol sala reglamentario (40 × 20 m) con las líneas de tenis en claro, como en la real
+      { const g = new THREE.Group(), c = F.bz; g.position.set(P.cx, F.y, P.cz); giro(g, F);
+        levanta(o => { const { lin, arco, sector } = lineas(o);
+          o.con('hormigon', () => o.caja(0, -1.7, c, F.hx * 2, 1.69, F.hz * 2, '#a9b3a6')); o.con('asfalto', () => o.caja(0, -.2, c, 40.1, .21, 20.1, '#8fb09e'));
+          for (const s of [-1, 1]) { const b = s > 0 ? Math.PI : 0, R = '#b8695c'; sector(s * 20, c - 1.5, 6, s > 0 ? Math.PI : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : 0, 16, R); sector(s * 20, c + 1.5, 6, s > 0 ? Math.PI / 2 : 0, s > 0 ? Math.PI : Math.PI / 2, 16, R); o.cara([[s * 20, .02, c - 1.5], [s * 14, .02, c - 1.5], [s * 14, .02, c + 1.5], [s * 20, .02, c + 1.5]], R, [s * 17, -5, c]);
+            arco(s * 20, c - 1.5, 6, s > 0 ? Math.PI : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : 0, 18); arco(s * 20, c + 1.5, 6, s > 0 ? Math.PI / 2 : 0, s > 0 ? Math.PI : Math.PI / 2, 18); lin(s * 14, c, .08, 3.0); o.tubo(s * 14, 0, c, .1, .1, .045, 12, L); o.tubo(s * 10, 0, c, .1, .1, .04, 12, L);
+            lin(s * 20, c, .08, 20.08); lin(0, c + s * 10, 40.08, .08); for (const q of [5, 10]) lin(s * q, c + 10, .08, .8);
+            const T = '#d7e2da'; lin(s * 11.885, c, .05, 10.97, T, -.008); lin(s * 6.4, c, .05, 8.23, T, -.008); lin(0, c + s * 4.115, 23.77, .05, T, -.008); lin(0, c + s * 5.485, 23.77, .05, T, -.008); }
+          lin(0, c, 12.8, .05, '#d7e2da', -.008); lin(0, c, .08, 20); sector(0, c, 3, 0, 6.2832, 28, '#b8695c'); arco(0, c, 3, 0, 6.2832, 40); o.tubo(0, 0, c, .11, .11, .05, 12, L);
+          // porterías reglamentarias: 3 × 2 m, palos a franjas y arco trasero
+          for (const s of [-1, 1]) { const px = s * 20.05; for (const z of [-1.54, 1.54]) { for (let i = 0; i < 7; i++) o.caja(px, i * .296, c + z, .08, .296, .08, i % 2 ? '#c4231f' : '#f4f4f0'); o.geo(new THREE.CylinderGeometry(.03, .03, 1.0, 7), '#d9dcde', px + s * .5, .06, c + z, 0, 0, Math.PI / 2); o.geo(new THREE.CylinderGeometry(.03, .03, 2.12, 7), '#d9dcde', px + s * .66, 1.05, c + z, 0, 0, s * .36); } for (let i = 0; i < 11; i++) o.caja(px, 2.0, c - 1.5 + i * .3, .08, .08, .3, i % 2 ? '#f4f4f0' : '#c4231f'); o.geo(new THREE.CylinderGeometry(.03, .03, 3.08, 7), '#d9dcde', px + s * 1.0, .06, c, Math.PI / 2); }
+          // graderío de hormigón: tres peldaños y barandilla
+          const G = P.gradas, W = G.x1 - G.x0, X = (G.x0 + G.x1) / 2; o.con('hormigon', () => { for (let i = 0; i < 3; i++) o.caja(X, -2.6, G.z1 - .4 - i * .85, W, 2.6 + .42 * (i + 1), .86, i % 2 ? '#c2beb3' : '#cbc7bc'); o.caja(X, -2.6, G.z1 - 2.8, W, 3.0, .5, '#b7b3a8'); });
+          for (let x = G.x0; x <= G.x1 + .1; x += 3) o.tubo(x, .3, G.z1 - 2.9, .03, .03, 2.0, 7, GRIS); for (const y of [1.35, 1.85, 2.28]) o.geo(new THREE.CylinderGeometry(.026, .026, W, 6), GRIS, X, y, G.z1 - 2.9, 0, 0, Math.PI / 2);
+          // red parabalones detrás de cada portería
+          for (const s of [-1, 1]) for (const z of [-6, 6]) o.tubo(s * 21.98, .1, c + z, .05, .05, 5.4, 8, VERDE);
+        }, 0, 0, 0, 0, true, g);
+        for (const s of [-1, 1]) { const px = s * 20.05; malla(g, 3.08, 2.2, px + s * .78, 1.03, c, Math.PI / 2, .16, '#ffffff', 0); for (const z of [-1.54, 1.54]) malla(g, .8, 1.9, px + s * .4, .98, c + z, 0, .16, '#ffffff'); malla(g, 12, 2.3, s * 21.98, 4.3, c, Math.PI / 2, .3, '#dfe6e1'); }
+        valla(g, 0, P.valla, 3); E.add(g); }
+
+      // --- baloncesto 3×3 reglamentario (15 × 11 m), detrás de las gradas
+      { const g = new THREE.Group(), [X, Z] = P.p(B.bx, B.bz); g.position.set(X, B.y, Z); giro(g, B);
+        levanta(o => { const { lin, arco, sector } = lineas(o), A = '#3f6f9a', T = '#c0603e';
+          o.con('hormigon', () => o.caja(0, -1.6, 0, B.hx * 2, 1.59, B.hz * 2, '#b0aca2')); o.con('asfalto', () => o.caja(0, -.2, 0, 15.1, .21, 11.1, A));
+          o.caja(0, 0, -2.6, 4.9, .02, 5.8, T); sector(0, .3, 1.8, 0, Math.PI, 16, T); for (const s of [-1, 1]) { lin(s * 7.5, 0, .05, 11.05); lin(0, s * 5.5, 15.05, .05); lin(s * 2.45, -2.6, .05, 5.8); lin(s * 6.6, -4.005, .05, 2.99); } lin(0, .3, 4.95, .05); arco(0, .3, 1.8, 0, Math.PI, 18, L, .025); arco(0, -3.925, 1.25, 0, Math.PI, 14, L, .025);
+          const u = Math.asin(1.415 / 6.75); arco(0, -3.925, 6.75, u, Math.PI - u, 34, L, .025);
+          // canasta: poste, brazo, tablero de 1,80 × 1,05 y aro a 3,05 m
+          o.bisel(0, -.1, -6.35, .5, 1.5, .4, '#1f3f63', .06); o.tubo(0, 0, -6.35, .09, .08, 3.4, 10, '#2f4a68'); o.geo(new THREE.BoxGeometry(.12, .14, 1.95), '#2f4a68', 0, 3.3, -5.4, -.06); o.caja(0, 2.9, -4.32, 1.8, 1.05, .05, '#eef2f2'); for (const [x, y, w, h] of [[0, 2.9, 1.8, .05], [0, 3.9, 1.8, .05], [-.875, 2.9, .05, 1.05], [.875, 2.9, .05, 1.05], [0, 3.05, .59, .05], [0, 3.45, .59, .05], [-.27, 3.05, .05, .45], [.27, 3.05, .05, .45]]) o.caja(x, y, -4.29, w, h, .03, '#c4231f');
+          o.geo(new THREE.TorusGeometry(.23, .012, 6, 20), '#d9541e', 0, 3.05, -3.93, Math.PI / 2); o.caja(0, 3.02, -4.2, .12, .05, .16, '#d9541e');
+        }, 0, 0, 0, 0, true, g);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; malla(g, .22, .42, Math.cos(a) * .17, 2.83, -3.93 + Math.sin(a) * .17, -a + Math.PI / 2, .1, '#ffffff', -.12); }
+        valla(g, 0, P.vallaB.map(a => a.map((v, i) => v - (i % 2 ? B.bz : B.bx))), 2.4); E.add(g); }
+
+      // --- focos, bancos, papeleras y cartel: a la altura del terreno de cada punto
+      const en = ([a, b], f, giro_ = 0) => { const [x, z] = P.p(a, b), y = alto(x, z); levanta(f, x, y, z, P.r + giro_); return [x, y, z]; };
+      P.farolas.forEach(([a, b], i) => { const hac = i == 4 ? Math.PI / 2 : b < -5 ? 0 : Math.PI, H = i == 4 ? 6.5 : 9; const [x, y, z] = en([a, b], o => { o.con('hormigon', () => o.caja(0, -.5, 0, .55, .62, .55, '#b5b1a7')); o.tubo(0, 0, 0, .1, .06, H, 10, '#7a858a'); o.caja(0, H - .1, .1, 1.7, .1, .1, '#5a6268'); for (const s of [-.55, .55]) { o.bisel(s, H - .3, .28, .62, .42, .2, '#2f3438', .04); } }, hac + (i < 4 ? (a < 0 ? .7 : -.7) * (b < -5 ? 1 : -1) : 0));
+        brillo(q => { for (const s of [-.55, .55]) q.caja(s, H - .24, .4, .52, .3, .02, '#fff6d8'); }, x, y, z, P.r + hac + (i < 4 ? (a < 0 ? .7 : -.7) * (b < -5 ? 1 : -1) : 0));
+        const [lx, lz] = i == 4 ? P.p(B.bx, B.bz) : P.p(a * .55, b * .4); GRAFICA.foco({ x: lx, y: y + H - 1, z: lz, r: i == 4 ? 26 : 38, c: '#fff3d2', k: i == 4 ? 3.4 : 4.6, si: () => LUZ.uNo.value > 0 }); });
+      for (const [a, b, g] of P.bancos) en([a, b], o => { o.con('madera', () => { for (let i = 0; i < 4; i++) o.caja(0, .44, -.2 + i * .13, 1.8, .045, .11, '#a87642'); for (let i = 0; i < 3; i++) o.caja(0, .62 + i * .15, -.3 - i * .03, 1.8, .1, .04, '#a87642'); }); for (const s of [-.7, .7]) { o.caja(s, -.1, 0, .06, .55, .5, '#2f3438'); o.caja(s, .44, -.3, .05, .55, .05, '#2f3438'); } }, g ? (a > 0 ? -Math.PI / 2 : -Math.PI / 2) : 0);
+      for (const q of P.papeleras) en(q, o => { o.tubo(0, .25, 0, .2, .24, .62, 12, '#3f5f4a'); o.tubo(0, .87, 0, .26, .26, .05, 12, '#2f4638'); o.tubo(0, -.1, 0, .05, .05, .4, 8, '#2f3438'); });
+      const mRot = rotulo('PISTAS CALLE FERIAL', '#1f5fa8', 512, 112), [sx, sz] = P.p(-22.15, 7.6), car = new THREE.Mesh(new THREE.BoxGeometry(3.4, .74, .08), [mMarco, mMarco, mMarco, mMarco, mRot, mRot]);
+      car.position.set(sx, alto(sx, sz) + 2.35, sz); car.rotation.y = P.r - Math.PI / 2; E.add(car);
     })();
 
     const santiActor = nuevoActor('ami', 'santi', posSanti.x, posSanti.z, { intocable: true, arma: null, mira: true });
@@ -734,7 +745,7 @@ else camY = Math.PI;
     };
 
     const puntoSanti = {
-      id: 'santi', n: 'Santi (Pistas Fútbol Sala)', ic: 'S', c: '#b83227', trab: 1,
+      id: 'santi', n: 'Santi (Pistas del Ferial)', ic: 'S', c: '#b83227', trab: 1,
       x: posSanti.x, z: posSanti.z,
       get txt() { return partida.santi ? 'Hablar con Santi' : 'Hablar con Santi (Misión)'; },
       f: () => {
@@ -792,8 +803,8 @@ else camY = Math.PI;
             ['Tú', '¡Me manda Santi! ¡Sube rápido que volvemos a las pistas de Oropesa!']
           );
           quitaActor(aitana); mis.blip = null; ruido(.18, 420, .14);
-          nota('Aitana va contigo · ¡Llévala con Santi a las Pistas al final de Calle Ferial!');
-          objetivo('Lleva a Aitana con Santi (final de Calle Ferial, detrás de la última casa)');
+          nota('Aitana va contigo · ¡Llévala con Santi a las pistas de la Calle Ferial!');
+          objetivo('Lleva a Aitana con Santi, a las pistas de la Calle Ferial');
           ponMeta(posSanti, 3.5);
           mis.cuenta = 60 + metrosA(rutaDe(posSanti)) / 9; galgosEnCoche(35, 80, 2); let otroCoche = reloj + 28;
           while (!(dist(pos(), posSanti) < 7.0 && lento())) {

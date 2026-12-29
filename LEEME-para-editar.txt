@@ -1,4 +1,4 @@
-OROPESA SIN LEY v15 - COMO JUGARLO Y COMO EDITARLO
+OROPESA SIN LEY v16 - COMO JUGARLO Y COMO EDITARLO
 
 PARA JUGAR
 1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
@@ -18,6 +18,9 @@ manejo.js     Como se conducen los vehiculos: motor, agarre, derrapes, saltos, a
 calle.js      Habilidades, pelea, frases de la gente (lista DICE), cuadrilla, casas y trabajos nuevos.
 afueras.js    Datos de las afueras: carreteras, rotondas, puentes, edificios, arboles, relieve y la foto aerea del suelo.
 campo.js      Levanta las afueras en 3D: letras de OROPESA, gasolineras, estacion y tren, autovia, senales, cementerio.
+calco.js      Tapias y patios calcados del Catastro y la foto aerea.
+pistas.js     Pistas de la calle Ferial: vallas, puertas, caminos y arboles (las medidas estan en mapa.js, const PISTAS; el 3D, en mod.js).
+vecindad.js   Pedri (frases, tienda, rutina), la mochila y Miguel el rockero (frases, rutas, gestos y su voz).
 accion.js     Persecuciones, peleas, ladrones, juego de ritmo y petardos que usan las misiones.
 caras.js      Las caras en caricatura. Cada persona es una ficha dentro de FICHAS (piel, pelo, cejas, nariz, barba, ojos).
 misiones.js   Historia principal, dialogos y tiendas.
