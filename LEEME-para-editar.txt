@@ -1,8 +1,8 @@
-OROPESA SIN LEY v16 - COMO JUGARLO Y COMO EDITARLO
+OROPESA SIN LEY v17 - COMO JUGARLO Y COMO EDITARLO
 
 PARA JUGAR
 1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
-2. Entra en la carpeta Jaleo-mod y abre index.html con Chrome o Edge.
+2. Entra en la carpeta juego y abre index.html con Chrome o Edge.
 Version de internet: https://naavasss.github.io/oropesa-sin-ley/
 
 PARA EDITAR
@@ -20,6 +20,11 @@ afueras.js    Datos de las afueras: carreteras, rotondas, puentes, edificios, ar
 campo.js      Levanta las afueras en 3D: letras de OROPESA, gasolineras, estacion y tren, autovia, senales, cementerio.
 calco.js      Tapias y patios calcados del Catastro y la foto aerea.
 pistas.js     Pistas de la calle Ferial: vallas, puertas, caminos y arboles (las medidas estan en mapa.js, const PISTAS; el 3D, en mod.js).
+grafica.js    Motor grafico: luz, niebla, sombras y acabado de pantalla. three.min.js es Three.js r188.
+arboles.js    Especies de arboles, hojas, y como se ven de cerca y de lejos.
+cieloabierto.js, lote.js   Luz del cielo en las calles y agrupado de piezas para que vaya fluido.
+apie.js       Por donde solo se puede ir a pie.
+fps.js        Contador de fotogramas de la esquina (se quita en Pausa).
 vecindad.js   Pedri (frases, tienda, rutina), la mochila y Miguel el rockero (frases, rutas, gestos y su voz).
 accion.js     Persecuciones, peleas, ladrones, juego de ritmo y petardos que usan las misiones.
 caras.js      Las caras en caricatura. Cada persona es una ficha dentro de FICHAS (piel, pelo, cejas, nariz, barba, ojos).

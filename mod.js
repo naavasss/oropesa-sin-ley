@@ -293,6 +293,7 @@
       return campoOrig(x, z);
     };
 
+    LUG.bar = { x: INTERIORES.medievo.ext.x, z: INTERIORES.medievo.ext.z }; // el bar de referencia del pueblo es El Medievo
     let interiorActual = null;
     let sentado = null, sentadoEn = -99;
 
@@ -413,16 +414,19 @@ else camY = Math.PI;
           yield* hablan(
             ['Katy', 'Eh, socio... acércate. Llevo aquí en los portales desde ayer con la garganta más seca que una alpargata.'],
             ['Tú', '¿Qué necesitas, Katy?'],
-            ['Katy', 'Tráeme una cerveza bien fría del Bar La Parva. Si me la traes, te convido a un trago del bueno que te va a poner como un roble.']
+            ['Katy', 'Tráeme una cerveza bien fría de El Medievo, que Ángel las tira como nadie. Si me la traes, te convido a un trago del bueno que te va a poner como un roble.']
           );
-          objetivo('Ve al Bar La Parva a por una cerveza para Katy (5 €)');
-          ponMeta(LUG.bar, 2.4);
-          while (dist(pos(), LUG.bar) > 4.2 || !lento()) yield;
-          ponMeta(null);
-          if (J.din >= 5) gana(-5);
-          pitido(784, .1); pitido(1047, .14, .09);
+          // hay que entrar, pedirla en la barra y volver a salir
+          const med = INTERIORES.medievo; mis.birra = 0;
+          while (mis.birra < 2) {
+            if (interiorActual == med) { ponMeta(null); objetivo(mis.birra ? 'Ya la tienes. Sal a la plaza' : 'Pídele a Ángel, en la barra, una cerveza para llevar'); }
+            else if (mis.birra) mis.birra = 2;
+            else { if (!meta.p) ponMeta(med.ext, 2.2); objetivo('Entra en El Medievo a por una cerveza para Katy'); }
+            yield;
+          }
+          while (interiorActual || dist(pos(), med.ext) > 30) yield;
           // al salir te la quitan de las manos
-          const caco = ladron(LUG.bar.x + Math.sin(J.a) * 4, LUG.bar.z + Math.cos(J.a) * 4);
+          const cp = cercaSeguro(med.ext.x + 3.5, med.ext.z + 2, 1), caco = ladron(cp.x, cp.z);
           globo(caco, '¡Trae p\'acá esa birra!'); grito();
           charla(['Tú', '¡Eh! ¡Que me ha quitado la cerveza! ¡Ven aquí!']);
           yield* alLadron(caco, 'Pilla al que te ha robado la cerveza', 'Se ha bebido la cerveza de Katy');
@@ -947,9 +951,11 @@ else camY = Math.PI;
     const menuMedievo = () => {
       const gratis = !!partida.gabriel;
       return [
+        ...(mis && mis.birra === 0 ? [{ n: 'Cerveza para llevar · para Katy', s: J.din < 5 ? 'Ángel te la fía' : '5 €', p: J.din < 5 ? 0 : 5, f: () => { mis.birra = 1; pitido(784, .1); pitido(1047, .14, .09); cierraTodo(); nota('Cerveza para Katy, bien fría'); } }] : []),
         { n: 'Caña bien tirada', s: gratis ? 'GRATIS (barra libre de El Jaleo) · +35 salud' : '3 € · +35 salud', p: 0, f: () => tomaCopa('Caña bien tirada', gratis ? 0 : 3, ['Ángel', gratis ? '¡Invita la casa, crack de Peña el Jaleo!' : '¡Ahí va esa caña bien fresquita!']) },
         { n: 'Cubata de la casa', s: gratis ? 'GRATIS (barra libre de El Jaleo) · +35 salud' : '6 € · +35 salud y alegría', p: 0, f: () => tomaCopa('Cubata de la casa', gratis ? 0 : 6, ['Ángel', gratis ? '¡Otro cubata gratis por recuperar el equipo!' : 'Cargadito, como le gusta a la gente de Oropesa.']) },
-        { n: 'Chupito medieval', s: gratis ? 'GRATIS (barra libre de El Jaleo) · pega fuerte' : '4 € · pega fuerte', p: 0, f: () => tomaCopa('Chupito medieval', gratis ? 0 : 4, ['Ángel', '¡Hasta el fondo, campeón!']) }
+        { n: 'Chupito medieval', s: gratis ? 'GRATIS (barra libre de El Jaleo) · pega fuerte' : '4 € · pega fuerte', p: 0, f: () => tomaCopa('Chupito medieval', gratis ? 0 : 4, ['Ángel', '¡Hasta el fondo, campeón!']) },
+        ...TAPAS()
       ];
     };
 
@@ -968,6 +974,34 @@ else camY = Math.PI;
       f: () => abreTienda('El Medievo · Barra de Ángel', menuMedievo)
     };
     pMedBarra.m = senal(pMedBarra, 1.2, 1.1); PUNTOS.push(pMedBarra);
+
+
+    /* ---- 13b. «TRES TORRES»: tragaperras de El Medievo. Ficticia y solo con dinero del juego ---- */
+    const pTorres = (() => {
+      const X = rMed.cx + rMed.hw - .5, Z = rMed.cz + 5.1, F = rMed.floorY;
+      const pinta = (g, k, x, y, r) => { g.save(); g.translate(x, y); g.scale(r, r); g.lineWidth = .07; g.lineJoin = 'round'; g.strokeStyle = '#2a1a12'; const P = (c, ...q) => { g.fillStyle = c; g.beginPath(); q.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); g.stroke(); }, O = (c, a, b, u, v = u) => { g.fillStyle = c; g.beginPath(); g.ellipse(a, b, u, v, 0, 0, 7); g.fill(); g.stroke(); };
+        if (k == 0) { P('#cdb48a', [-.52,.85], [-.45,-.42], [-.62,-.42], [-.62,-.86], [-.36,-.86], [-.36,-.64], [-.13,-.64], [-.13,-.86], [.13,-.86], [.13,-.64], [.36,-.64], [.36,-.86], [.62,-.86], [.62,-.42], [.45,-.42], [.52,.85]); P('#3a2418', [-.17,.85], [-.17,.4], [0,.2], [.17,.4], [.17,.85]); P('#3a2418', [-.07,.02], [-.07,-.25], [.07,-.25], [.07,.02]); }
+        if (k == 1) { P('#e8b93a', [-.75,.5], [-.85,-.45], [-.4,.02], [0,-.7], [.4,.02], [.85,-.45], [.75,.5]); O('#b3262b', 0, .28, .13); O('#2f6a3a', -.42, .3, .09); O('#2f6a3a', .42, .3, .09); }
+        if (k == 2) { P('#1b1c20', [.1,.12], [.9,.02], [.35,.42]); O('#f4f2ea', 0, .1, .48, .3); P('#f4f2ea', [-.42,.02], [-.55,-.62], [-.38,-.66], [-.2,-.05]); O('#f4f2ea', -.5, -.66, .17); P('#d4482a', [-.64,-.7], [-.98,-.54], [-.62,-.58]); g.strokeStyle = '#d4482a'; g.beginPath(); g.moveTo(-.02,.4); g.lineTo(-.06,.9); g.moveTo(.16,.38); g.lineTo(.16,.9); g.stroke(); }
+        if (k == 3) { O('#c98a1c', 0, .1, .78, .56); P('#f2d583', [0,.1], [.76,-.02], [.5,.55], [.1,.66]); g.strokeStyle = '#8a5a14'; for (const q of [-.4, -.1]) { g.beginPath(); g.moveTo(q-.2, -.22); g.lineTo(q+.05, .3); g.stroke(); } }
+        if (k == 4) { O('#6f8a3c', -.22, .2, .4, .5); O('#56702c', .3, .26, .36, .46); O('#b3262b', -.2, -.12, .11); P('#4f7a3a', [0,-.3], [.1,-.85], [.55,-.7], [.3,-.4]); }
+        if (k == 5) { P('#d9a531', [-.68,.5], [-.46,.2], [-.4,-.4], [-.12,-.7], [.12,-.7], [.4,-.4], [.46,.2], [.68,.5]); O('#7a5312', 0, .62, .15); } g.restore(); };
+      const mueble = document.createElement('canvas'); mueble.width = 256; mueble.height = 512; { const g = mueble.getContext('2d'), b = g.createLinearGradient(0, 0, 0, 512); b.addColorStop(0, '#7a1f24'); b.addColorStop(1, '#2a0f12'); g.fillStyle = b; g.fillRect(0, 0, 256, 512); g.fillStyle = '#e8b93a'; g.fillRect(14, 16, 228, 92); g.fillStyle = '#4a1216'; g.fillRect(20, 22, 216, 80); g.fillStyle = '#ffe2a0'; g.textAlign = 'center'; g.font = '44px "Alfa Slab One",Georgia,serif'; g.fillText('TRES', 128, 62); g.font = '30px "Alfa Slab One",Georgia,serif'; g.fillText('TORRES', 128, 94); g.fillStyle = '#e8b93a'; g.fillRect(18, 128, 220, 112); for (let i = 0; i < 3; i++) { g.fillStyle = '#fbf6e6'; g.fillRect(26+i*70, 136, 64, 96); pinta(g, i ? (i == 1 ? 0 : 2) : 0, 58+i*70, 184, 26); } g.fillStyle = '#1b1210'; g.fillRect(24, 262, 208, 44); for (const [x, c] of [[62, '#d8362f'], [128, '#e8b93a'], [194, '#3f8a4a']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 284, 14, 0, 7); g.fill(); } pinta(g, 0, 128, 392, 62); g.fillStyle = '#ffe2a0'; g.font = '15px sans-serif'; g.fillText('SOLO DINERO DEL JUEGO', 128, 492); }
+      const tx = new THREE.CanvasTexture(mueble); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4; const mF = new THREE.MeshLambertMaterial({ map: tx, emissiveMap: tx, emissive: '#ffffff', emissiveIntensity: .42 }), mL = new THREE.MeshLambertMaterial({ color: '#2a1214' }), M = new THREE.Mesh(new THREE.BoxGeometry(.78, 1.62, .62), [mL, mL, mL, mL, mL, mF]); M.rotation.y = Math.PI/2; M.position.set(X, F+.98, Z); const pie = new THREE.Mesh(new THREE.BoxGeometry(.62, .2, .5), mL); pie.rotation.y = Math.PI/2; pie.position.set(X, F+.1, Z); rMed.salas[1].add(M, pie); rMed.obs.push([rMed.hw-.5, 5.1, .42, .48]);
+      GRAFICA.foco({ x: X-.7, y: F+1.6, z: Z, r: 3.2, c: '#ff9a5a', k: .8, late: .3, si: () => GRAFICA.interior == rMed });
+      let caja = null, gira = 0, res = [0, 1, 2], ap = 1, txt = '', RAF = 0; const alza = Array(3).fill(0);
+      // 6 dibujos con distinto peso: de media devuelve 91 de cada 100
+      const PESO = [2, 3, 4, 5, 6, 7], SUMA = PESO.reduce((a, b) => a+b), saca = () => { let q = Math.random()*SUMA; for (let i = 0; i < 6; i++) if ((q -= PESO[i]) < 0) return i; return 5; };
+      const premio = r => r[0] == r[1] && r[1] == r[2] ? [120, 45, 25, 14, 8, 5][r[0]] : r.filter(q => q == 0).length == 2 ? 5 : r.filter(q => q == 0).length == 1 && (r[0] == r[1] || r[1] == r[2] || r[0] == r[2]) ? 2 : r[0] == r[1] || r[1] == r[2] ? 1 : 0;
+      const cierra = () => { if (!caja) return; cancelAnimationFrame(RAF); caja.remove(); caja = null; est = 'juego'; salva(); };
+      function abre() { if (caja) return; est = 'tienda'; suelta_(); caja = document.createElement('section'); caja.className = 'capa'; caja.id = 'torres'; caja.innerHTML = '<div class="tt"><h2>Tres Torres</h2><canvas width="660" height="230"></canvas><p class="tt-t" role="status"></p><div class="tt-b"><button class="bg" data-a="ap"></button><button class="bg tt-g" data-a="t">Tirar</button><button class="bg" data-a="x">Salir</button></div><small>Juego inventado, solo con dinero de la partida. Tres torres: ×120 · dos torres: ×5 · tres iguales: de ×5 a ×45</small></div>'; document.querySelector('#todo').append(caja); caja.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a == 'x') cierra(); else if (a == 'ap' && !gira) { ap = ap == 1 ? 5 : ap == 5 ? 20 : 1; } else if (a == 't') tira(); }; txt = 'Elige apuesta y tira'; bucle(); }
+      function tira() { if (gira) return; if (J.din < ap) { txt = 'No te llega para esa apuesta'; return; } gana(-ap); res = [saca(), saca(), saca()]; gira = performance.now(); txt = '…'; pitido(220, .08); }
+      function bucle() { if (!caja) return; RAF = requestAnimationFrame(bucle); const g = caja.querySelector('canvas').getContext('2d'), t = gira ? performance.now()-gira : 1e9; g.fillStyle = '#e8b93a'; g.fillRect(0, 0, 660, 230); for (let i = 0; i < 3; i++) { const fin = 900+i*550, on = gira && t < fin, x = 14+i*216; g.save(); g.beginPath(); g.rect(x, 14, 200, 202); g.clip(); g.fillStyle = '#fbf6e6'; g.fillRect(x, 14, 200, 202); const f = on ? (t*.012*(1-.45*t/fin))%1 : 0, b = on ? Math.floor(t*.012+i*2) : 0; if (on) { for (let k = -1; k < 2; k++) pinta(g, ((b-k)%6+6)%6, x+100, 115+(k+f)*170, 66); alza[i] = 1; } else { if (alza[i]) { alza[i] = 0; pitido(330+i*110, .07); } const s = Math.max(0, 1-(t-fin)/220); pinta(g, res[i], x+100, 115+Math.sin(s*9)*14*s, 66); } const o = g.createLinearGradient(0, 14, 0, 216); o.addColorStop(0, 'rgba(40,20,10,.55)'); o.addColorStop(.25, 'rgba(40,20,10,0)'); o.addColorStop(.75, 'rgba(40,20,10,0)'); o.addColorStop(1, 'rgba(40,20,10,.55)'); g.fillStyle = o; g.fillRect(x, 14, 200, 202); g.restore(); }
+        if (gira && t > 2150) { gira = 0; const n = premio(res)*ap; if (n) { gana(n); txt = res.every(q => q == 0) ? `¡TRES TORRES! +${n} €` : `Premio: +${n} €`; pitido(784, .1); pitido(988, .12, .1); pitido(1319, .2, .22); } else txt = 'Nada. Otra vez será'; salva(); }
+        caja.querySelector('.tt-t').textContent = `${txt}   ·   Tienes ${J.din} €`; caja.querySelector('[data-a=ap]').textContent = `Apuesta: ${ap} €`; caja.querySelector('[data-a=t]').disabled = !!gira; }
+      addEventListener('keydown', e => { if (!caja) return; if (e.key == 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cierra(); } else if (e.key == ' ' || e.key == 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); tira(); } }, true);
+      const p = { id: 'tres_torres', n: 'Tres Torres', ic: 'T', c: '#b3262b', modInt: 'medievo', radio: 1.7, x: X-1.1, z: Z, m: new THREE.Group(), txt: 'Jugar a la tragaperras Tres Torres', f: abre }; PUNTOS.push(p); return Object.assign(p, { premio, PESO, SUMA, cierra });
+    })();
 
     // GABRIEL (Peña el Jaleo) con misión épica: "El altavoz secuestrado"
     const pMedGabriel = {
@@ -1211,8 +1245,8 @@ else camY = Math.PI;
 
     /* ---- 18. LOS TESTIGOS DEL CUTTYSARK ---- */
     const rutaBares = [
-      cercaSeguro(LUG.bar.x, LUG.bar.z, 1.5),
       cercaSeguro(rMed.ext.x + 2, rMed.ext.z, 1.5),
+      cercaSeguro(INTERIORES.cuchi.ext.x + 2, INTERIORES.cuchi.ext.z + 2, 1.5),
       cercaSeguro(posKebab.x + 2, posKebab.z, 1.5),
       cercaSeguro(-153.3, 96.7, 1.5)
     ];

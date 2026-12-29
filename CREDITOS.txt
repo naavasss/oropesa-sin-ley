@@ -1,4 +1,4 @@
-OROPESA SIN LEY v16 (escala real 1:1) - CREDITOS Y LICENCIAS
+OROPESA SIN LEY v17 (escala real 1:1) - CREDITOS Y LICENCIAS
 
 Datos y referencias del mapa (tambien visibles en el menu del juego)
 - Plano: (c) Instituto Geografico Nacional (IGN), CC BY 4.0, y Catastro
@@ -6,6 +6,7 @@ Datos y referencias del mapa (tambien visibles en el menu del juego)
 - Color de tejados y suelo, arboles: ortofoto PNOA, (c) Instituto Geografico Nacional, CC BY 4.0
 - Alturas y cuerpos de los edificios, portales y piscinas: Direccion General del Catastro (consulta del 28-12-2026)
 - Carreteras, rotondas, variante, autovia, via del tren, caminos, muros, lineas electricas y escaleras de fuera del casco:
+  zonas de peatones y pasos a pie (archivo apie.js),
   (c) colaboradores de OpenStreetMap, licencia ODbL (https://www.openstreetmap.org/copyright)
 - Suelo de todo el mapa: foto aerea PNOA (archivo afueras.js), (c) Instituto Geografico Nacional, CC BY 4.0, reducida y con el color ajustado
 - Edificios de las afueras: Direccion General del Catastro (consulta del 29-12-2026)
@@ -13,7 +14,7 @@ Datos y referencias del mapa (tambien visibles en el menu del juego)
 - Fachadas: Wikimedia Commons y "multimodaal" en Mapillary, CC BY-SA 4.0
 
 Bibliotecas
-- three.js r128, (c) 2010-2021 Three.js Authors, licencia MIT (https://threejs.org)
+- three.js r188, (c) 2010-2026 Three.js Authors, licencia MIT (https://threejs.org)
 - PeerJS, licencia MIT (https://peerjs.com)
 
 Texturas, relieves, cielo, vegetacion, personajes y vehiculos del juego:
