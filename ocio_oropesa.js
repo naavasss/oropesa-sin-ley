@@ -1,30 +1,78 @@
 /**
  * ============================================================================
- * OROPESA SIN LEY — MÓDULO DE OCIO Y ACTIVIDADES (v2.0)
- * Borracheras & Resaca + Tragaperras en Interiores + Pachangas Fútbol Sala
+ * OROPESA SIN LEY — OCIO INTERNO (v3.0)
+ * Borracheras silenciosas + Tragaperras en Interiores + Pachanga en Pistas
  * ============================================================================
- * Rediseñado para integrarse al 100% con el estilo cartel de Oropesa sin ley
- * y con soporte completo para móvil apaisado (#todo, .gir, .tactil, .bajo).
- *
- * Ubicación 3D de las Tragaperras (dentro de los interiores):
- *  - El Medievo     (centro 760, 960 · 14x12m): pared este (766.15, 959.2)
- *  - El Cuchi-Trill (centro 860, 960 · 16x14m): pared este (867.15, 958.2) y (867.15, 960.6)
- *  - Peña El Jaleo  (centro 960, 960 · 14x12m): pared este (966.15, 959.4)
+ * - SIN HUD permanente de ocio ni medidores de alcohol/resaca en pantalla.
+ * - Beber en cualquier bar (via barra o hook de tomaCopa) emborracha de forma
+ *   interna con efectos visuales progresivos y desmayo aleatorio al límite.
+ * - Tragaperras 3D colocadas ÚNICAMENTE dentro de los interiores reales:
+ *   El Medievo, El Cuchi-Trill y Peña El Jaleo.
+ * - Pachanga de fútbol sala interactuable directamente en las pistas (917,-421)
+ *   con organizador 3D, balón físico, portero IA y botones táctiles en móvil.
  * ============================================================================
  */
 (function () {
   'use strict';
 
-  if (window.__OCIO_OROPESA_V2_LOADED__) {
-    console.warn('[OcioOropesa] Ya cargado.');
-    return;
-  }
-  window.__OCIO_OROPESA_V2_LOADED__ = true;
+  if (window.__OCIO_OROPESA_V3_LOADED__) return;
+  window.__OCIO_OROPESA_V3_LOADED__ = true;
 
-  const STORAGE_KEY = 'osl_ocio_oropesa_v2';
+  const STORAGE_KEY = 'osl_ocio_oropesa_v3';
 
   // ==========================================================================
-  // 1. PUENTE CON EL MOTOR Y CONTENEDOR #todo (MÓVIL + PC)
+  // 1. UTILIDAD TÁCTIL BLINDADA PARA MÓVIL + PC (EVITA QUE dedos.js SE COMA EL TOQUE)
+  // ==========================================================================
+  function bindTap(el, handler) {
+    if (!el) return;
+    let startX = 0;
+    let startY = 0;
+    let lastFire = 0;
+
+    const fire = (e) => {
+      const now = performance.now();
+      if (now - lastFire < 350) return;
+      lastFire = now;
+      if (e) {
+        e.stopPropagation();
+        if (e.cancelable) e.preventDefault();
+      }
+      handler(e);
+    };
+
+    el.addEventListener(
+      'touchstart',
+      (e) => {
+        e.stopPropagation();
+        if (e.touches && e.touches[0]) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }
+      },
+      { passive: false }
+    );
+
+    el.addEventListener(
+      'touchend',
+      (e) => {
+        e.stopPropagation();
+        if (e.changedTouches && e.changedTouches[0]) {
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          if (Math.hypot(dx, dy) > 22) return;
+        }
+        fire(e);
+      },
+      { passive: false }
+    );
+
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('mousedown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => fire(e));
+  }
+
+  // ==========================================================================
+  // 2. PUENTE SEGURO CON EL MOTOR DE OROPESA SIN LEY
   // ==========================================================================
   const Bridge = {
     getRootUI() {
@@ -63,21 +111,17 @@
       );
     },
 
+    enJuego() {
+      return document.body.getAttribute('data-est') === 'juego';
+    },
+
     getPlayerPos() {
       const p = this.getPlayer();
       if (!p) return null;
-      if (p.pos && typeof p.pos.x === 'number') {
-        return { x: p.pos.x, y: p.pos.y || 0, z: p.pos.z };
-      }
-      if (p.position && typeof p.position.x === 'number') {
-        return { x: p.position.x, y: p.position.y || 0, z: p.position.z };
-      }
-      if (p.mesh && p.mesh.position) {
-        return { x: p.mesh.position.x, y: p.mesh.position.y || 0, z: p.mesh.position.z };
-      }
-      if (typeof p.x === 'number' && typeof p.z === 'number') {
-        return { x: p.x, y: p.y || 0, z: p.z };
-      }
+      if (p.pos && typeof p.pos.x === 'number') return { x: p.pos.x, y: p.pos.y || 0, z: p.pos.z };
+      if (p.position && typeof p.position.x === 'number') return { x: p.position.x, y: p.position.y || 0, z: p.position.z };
+      if (p.mesh && p.mesh.position) return { x: p.mesh.position.x, y: p.mesh.position.y || 0, z: p.mesh.position.z };
+      if (typeof p.x === 'number' && typeof p.z === 'number') return { x: p.x, y: p.y || 0, z: p.z };
       return null;
     },
 
@@ -100,6 +144,14 @@
     },
 
     teletransportarJugador(x, y, z) {
+      // Si el jugador está dentro de un interior y va a salir al exterior, avisar a salirInterior si existe
+      try {
+        if (Math.abs(z - 960) > 40) {
+          if (typeof salirInterior === 'function') salirInterior();
+          else if (typeof window.salirInterior === 'function') window.salirInterior();
+        }
+      } catch (_) {}
+
       const p = this.getPlayer();
       if (!p) return false;
       let ok = false;
@@ -133,22 +185,6 @@
       return ok;
     },
 
-    entrarEnLocal(loc) {
-      // Intentar usar entraInterior del mod si existe y acepta id/nombre
-      try {
-        if (typeof entraInterior === 'function') {
-          entraInterior(loc.interiorKey || loc.id);
-          return true;
-        }
-        if (typeof window.entraInterior === 'function') {
-          window.entraInterior(loc.interiorKey || loc.id);
-          return true;
-        }
-      } catch (_) {}
-      // Fallback directo al punto de spawn del interior
-      return this.teletransportarJugador(loc.spawn.x, 0.5, loc.spawn.z);
-    },
-
     getMoneyValue() {
       const p = this.getPlayer();
       if (p && typeof p.din === 'number') return p.din;
@@ -164,7 +200,7 @@
 
       const antes = this.getMoneyValue();
       if (monto < 0 && antes !== null && antes < Math.abs(monto)) {
-        UI.toast(`No te llega: necesitas ${Math.abs(monto)} €`, 'err');
+        UI.toast(`No tienes suficiente dinero (${Math.abs(monto)} €)`, 'err');
         return false;
       }
 
@@ -233,13 +269,11 @@
     },
 
     refrescarHUDYGuardar() {
-      const hooks = ['actualizaHUD', 'actualizarHUD', 'updateHUD', 'guarda', 'guardar', 'saveGame'];
-      for (const fn of hooks) {
+      for (const fn of ['actualizaHUD', 'actualizarHUD', 'updateHUD', 'guarda', 'guardar', 'saveGame']) {
         try {
           if (typeof window[fn] === 'function') window[fn]();
         } catch (_) {}
       }
-
       const saldo = this.getMoneyValue();
       if (saldo !== null) {
         const texto = `${Math.floor(saldo).toLocaleString('es-ES')} €`;
@@ -272,7 +306,7 @@
   };
 
   // ==========================================================================
-  // 2. AUDIO SINTETIZADO (WEB AUDIO API + FALLBACK pitido())
+  // 3. AUDIO SINTETIZADO
   // ==========================================================================
   const AudioFX = {
     ctx: null,
@@ -366,155 +400,28 @@
     },
   };
 
-  ['pointerdown', 'keydown'].forEach((evt) => {
+  ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
     window.addEventListener(evt, () => AudioFX.ensureContext(), { once: true, passive: true });
   });
 
   // ==========================================================================
-  // 3. INTERIORES DE LOS BARES Y UBICACIÓN DE TRAGAPERRAS DENTRO DE ELLOS
+  // 4. DATOS DE INTERIORES, BEBIDAS, TRAGAPERRAS Y PISTAS
   // ==========================================================================
-  // Interiores reales del mod:
-  //  - El Medievo     (760, 960) -> 14x12m (hw=7, hd=6)
-  //  - El Cuchi-Trill (860, 960) -> 16x14m (hw=8, hd=7)
-  //  - Peña El Jaleo  (960, 960) -> 14x12m (hw=7, hd=6)
-  const LOCALES_INTERIORES = [
-    {
-      id: 'medievo',
-      interiorKey: 'medievo',
-      nombre: 'El Medievo',
-      icono: '🍺',
-      centro: { x: 760, z: 960 },
-      hw: 7,
-      hd: 6,
-      spawn: { x: 760, z: 962.5 },
-      barra: { x: 760, z: 956.8, radio: 3.4 },
-      colorCabina: 0x7c1f14,
-      tragaperras: [
-        { id: 'slot_medievo_1', x: 766.15, z: 959.2, rotY: -Math.PI / 2, etiqueta: 'Tragaperras El Medievo' },
-      ],
-    },
-    {
-      id: 'cuchitrill',
-      interiorKey: 'cuchitrill',
-      nombre: 'El Cuchi-Trill',
-      icono: '🥃',
-      centro: { x: 860, z: 960 },
-      hw: 8,
-      hd: 7,
-      spawn: { x: 860, z: 962.6 },
-      barra: { x: 860, z: 956.0, radio: 3.8 },
-      colorCabina: 0x5c1729,
-      tragaperras: [
-        { id: 'slot_cuchi_1', x: 867.15, z: 958.2, rotY: -Math.PI / 2, etiqueta: 'Tragaperras VIP #1' },
-        { id: 'slot_cuchi_2', x: 867.15, z: 960.5, rotY: -Math.PI / 2, etiqueta: 'Tragaperras VIP #2' },
-      ],
-    },
-    {
-      id: 'pena_jaleo',
-      interiorKey: 'jaleo',
-      nombre: 'Peña El Jaleo',
-      icono: '🎉',
-      centro: { x: 960, z: 960 },
-      hw: 7,
-      hd: 6,
-      spawn: { x: 960, z: 962.5 },
-      barra: { x: 960, z: 956.8, radio: 3.4 },
-      colorCabina: 0x2f5420,
-      tragaperras: [
-        { id: 'slot_jaleo_1', x: 966.15, z: 959.4, rotY: -Math.PI / 2, etiqueta: 'Tragaperras de la Peña' },
-      ],
-    },
-  ];
-
   const BEBIDAS = [
-    {
-      id: 'cana',
-      nombre: 'Caña Fresquita',
-      icono: '🍺',
-      precio: 15,
-      alcohol: 14,
-      curaResaca: 0,
-      vida: 5,
-      texto: 'Entra sola. Te notas más suelto.',
-    },
-    {
-      id: 'kalimotxo',
-      nombre: 'Mini de Kalimotxo',
-      icono: '🍷',
-      precio: 25,
-      alcohol: 24,
-      curaResaca: 0,
-      vida: 8,
-      texto: 'Combustible oficial de Peña El Jaleo.',
-    },
-    {
-      id: 'cubata',
-      nombre: 'Cubata de La Charo',
-      icono: '🥃',
-      precio: 45,
-      alcohol: 34,
-      curaResaca: 0,
-      vida: 0,
-      texto: '90% ron, 10% hielo. Las farolas se doblan.',
-    },
-    {
-      id: 'aguardiente',
-      nombre: 'Aguardiente Cuántico',
-      icono: '🧪',
-      precio: 70,
-      alcohol: 52,
-      curaResaca: 0,
-      vida: -5,
-      texto: 'Receta de Don García. Pega viaje fuerte.',
-    },
-    {
-      id: 'cafe',
-      nombre: 'Café + Ibuprofeno',
-      icono: '☕',
-      precio: 30,
-      alcohol: -25,
-      curaResaca: 60,
-      vida: 20,
-      texto: 'Te quita media resaca de golpe.',
-    },
-    {
-      id: 'bocata',
-      nombre: 'Bocata de Torreznos',
-      icono: '🥖',
-      precio: 50,
-      alcohol: -45,
-      curaResaca: 100,
-      vida: 40,
-      texto: 'Mano de santo: resaca a 0%.',
-    },
+    { id: 'cana', nombre: 'Caña Fresquita', icono: '🍺', precio: 15, alcohol: 16, curaResaca: 0, vida: 5 },
+    { id: 'kalimotxo', nombre: 'Mini de Kalimotxo', icono: '🍷', precio: 25, alcohol: 26, curaResaca: 0, vida: 8 },
+    { id: 'cubata', nombre: 'Cubata de La Charo', icono: '🥃', precio: 45, alcohol: 38, curaResaca: 0, vida: 0 },
+    { id: 'aguardiente', nombre: 'Aguardiente Cuántico', icono: '🧪', precio: 70, alcohol: 55, curaResaca: 0, vida: -5 },
+    { id: 'cafe', nombre: 'Café Solo + Agua', icono: '☕', precio: 25, alcohol: -28, curaResaca: 65, vida: 20 },
+    { id: 'bocata', nombre: 'Bocata de Torreznos', icono: '🥖', precio: 45, alcohol: -50, curaResaca: 100, vida: 40 },
   ];
 
   const PUNTOS_DESMAYO = [
-    {
-      nombre: 'las almenas del Castillo',
-      coords: { x: -22, y: 1, z: -88 },
-      nota: 'No recuerdas cómo subiste, pero te falta un zapato.',
-    },
-    {
-      nombre: 'las pistas de fútbol sala',
-      coords: { x: 917, y: 1, z: -421 },
-      nota: 'Dormiste abrazado al poste tras tirar un penalti a las 5 AM.',
-    },
-    {
-      nombre: 'el final de la Calle Ferial',
-      coords: { x: 260, y: 1, z: -140 },
-      nota: 'Las vecinas de La Charo ya han pasado la foto por WhatsApp.',
-    },
-    {
-      nombre: 'un olivar hacia Lagartera',
-      coords: { x: -240, y: 1, z: 30 },
-      nota: 'A lo lejos aún retumban los subgraves de DJ Apocalipsis.',
-    },
-    {
-      nombre: 'la salida de Peña El Jaleo',
-      coords: { x: 960, y: 0.5, z: 964.2 },
-      nota: 'Te dejaron una manta y un vaso de agua.',
-    },
+    { nombre: 'las almenas del Castillo', coords: { x: -22, y: 1, z: -88 } },
+    { nombre: 'las pistas de fútbol sala', coords: { x: 917, y: 1, z: -421 } },
+    { nombre: 'un banco en la Calle Ferial', coords: { x: 260, y: 1, z: -140 } },
+    { nombre: 'un olivar camino de Lagartera', coords: { x: -240, y: 1, z: 30 } },
+    { nombre: 'la plaza de Oropesa', coords: { x: 10, y: 1, z: 12 } },
   ];
 
   const SLOT_SIMBOLOS = [
@@ -534,43 +441,34 @@
     mitadAnchoX: 11,
     anchoPorteria: 4.8,
     altoPorteria: 2.8,
+    organizador: { x: 905.2, z: -421 },
     premioVictoria: 1500,
     duracionPartidoSec: 120,
     golesVictoria: 5,
   };
 
-  // ==========================================================================
-  // 4. ESTADO PERSISTENTE
-  // ==========================================================================
   function defaultState() {
     return {
       alcohol: 0,
       resaca: 0,
-      desmayosTotales: 0,
-      copasBebidas: 0,
       boteTragaperras: 2500,
       apuestaSlot: 25,
-      slotTiradas: 0,
       slotGanadoTotal: 0,
-      slotApostadoTotal: 0,
       pachangasGanadas: 0,
-      golesTotales: 0,
       saldoFallback: 1000,
     };
   }
 
   let state = loadState();
-
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('osl_ocio_oropesa_v1');
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('osl_ocio_oropesa_v2');
       if (!raw) return defaultState();
       return Object.assign(defaultState(), JSON.parse(raw));
     } catch (_) {
       return defaultState();
     }
   }
-
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -578,101 +476,109 @@
   }
 
   // ==========================================================================
-  // 5. BORRACHERAS, RESACA Y DESMAYOS
+  // 5. BORRACHERA SILENCIOSA (100% INTERNA, CERO HUD) + HOOK A tomaCopa
   // ==========================================================================
   const Borrachera = {
     enDesmayo: false,
+    hookInstalado: false,
 
-    beber(bebidaId, nombreLocal = 'la barra') {
+    instalarHookTomaCopa() {
+      if (this.hookInstalado) return;
+      try {
+        if (typeof window.tomaCopa === 'function' && !window.tomaCopa.__oslWrapped) {
+          const orig = window.tomaCopa;
+          const wrapped = function (...args) {
+            const res = orig.apply(this, args);
+            Borrachera.sumarAlcoholInterno(24);
+            return res;
+          };
+          wrapped.__oslWrapped = true;
+          window.tomaCopa = wrapped;
+          this.hookInstalado = true;
+        }
+      } catch (_) {}
+    },
+
+    sumarAlcoholInterno(deltaAlcohol, curaResaca = 0) {
       if (this.enDesmayo) return;
-      const beb = BEBIDAS.find((b) => b.id === bebidaId);
-      if (!beb) return;
-
-      if (!Bridge.modificarDinero(-beb.precio, `${beb.nombre} (${nombreLocal})`)) return;
-
-      AudioFX.trago();
-      if (beb.alcohol > 0) state.copasBebidas += 1;
-      state.alcohol = Math.max(0, Math.min(100, state.alcohol + beb.alcohol));
-      if (beb.curaResaca > 0) state.resaca = Math.max(0, state.resaca - beb.curaResaca);
-      if (beb.vida !== 0) Bridge.curarJugador(beb.vida);
-
+      state.alcohol = Math.max(0, Math.min(100, state.alcohol + deltaAlcohol));
+      if (curaResaca > 0) {
+        state.resaca = Math.max(0, state.resaca - curaResaca);
+      }
       saveState();
-      UI.toast(`${beb.icono} ${beb.texto}`, 'info');
-      UI.actualizarDock();
-      UI.renderModal();
-
       if (state.alcohol >= 100) {
-        this.dispararDesmayo(nombreLocal);
+        this.dispararDesmayo();
       }
     },
 
-    dispararDesmayo(nombreLocal) {
+    beberDesdeBarra(bebidaId) {
+      if (this.enDesmayo) return;
+      const beb = BEBIDAS.find((b) => b.id === bebidaId);
+      if (!beb) return;
+      if (!Bridge.modificarDinero(-beb.precio, '')) return;
+
+      AudioFX.trago();
+      if (beb.vida !== 0) Bridge.curarJugador(beb.vida);
+      // Efecto silencioso: NO muestra porcentaje ni texto de alcohol
+      this.sumarAlcoholInterno(beb.alcohol, beb.curaResaca);
+      UI.cerrarModal();
+    },
+
+    dispararDesmayo() {
       if (this.enDesmayo) return;
       this.enDesmayo = true;
-      state.desmayosTotales += 1;
+      UI.cerrarModal();
       AudioFX.desmayo();
 
       const destino = PUNTOS_DESMAYO[Math.floor(Math.random() * PUNTOS_DESMAYO.length)];
-      const overlay = UI.elBlackout;
-      overlay.innerHTML = `
-        <div class="oo-bo-title">TE HAS DESMAYADO</div>
-        <div class="oo-bo-sub">Te pasaste con las copas en <b>${nombreLocal}</b>…</div>
-        <div class="oo-bo-small">Unas horas después…</div>
-      `;
-      overlay.classList.add('active');
+      const ov = UI.elBlackout;
+      ov.innerHTML = `<div class="oo-bo-title">SE TE APAGÓ LA LUZ</div><div class="oo-bo-sub">Unas horas después…</div>`;
+      ov.classList.add('active');
 
       setTimeout(() => {
         Bridge.teletransportarJugador(destino.coords.x, destino.coords.y, destino.coords.z);
-        state.alcohol = 18;
-        state.resaca = 95;
+        state.alcohol = 16;
+        state.resaca = 92;
         saveState();
-
-        overlay.innerHTML = `
-          <div class="oo-bo-title">RESACA MONUMENTAL</div>
-          <div class="oo-bo-sub">Despiertas en <b>${destino.nombre}</b>.</div>
-          <div class="oo-bo-small">${destino.nota}</div>
-        `;
-        UI.actualizarDock();
-        UI.renderModal();
-      }, 2400);
+        ov.innerHTML = `<div class="oo-bo-title">MENUDA RESACA</div><div class="oo-bo-sub">Despiertas en ${destino.nombre}.</div>`;
+      }, 2200);
 
       setTimeout(() => {
-        overlay.classList.remove('active');
+        ov.classList.remove('active');
         this.enDesmayo = false;
-        UI.toast('Resaca activa: pide un Café o Bocata en cualquier bar.', 'info');
-      }, 5200);
+      }, 4800);
     },
 
     tick(dt, tSec) {
+      this.instalarHookTomaCopa();
       let cambio = false;
       if (state.alcohol > 0 && !this.enDesmayo) {
-        const previo = state.alcohol;
-        state.alcohol = Math.max(0, state.alcohol - dt * 0.45);
-        if (previo > 55 && state.resaca < 45) {
-          state.resaca = Math.min(45, state.resaca + dt * 0.18);
+        const prev = state.alcohol;
+        state.alcohol = Math.max(0, state.alcohol - dt * 0.42);
+        if (prev > 55 && state.resaca < 45) {
+          state.resaca = Math.min(45, state.resaca + dt * 0.16);
         }
         cambio = true;
       }
       if (state.resaca > 0 && !this.enDesmayo) {
-        state.resaca = Math.max(0, state.resaca - dt * 0.9);
+        state.resaca = Math.max(0, state.resaca - dt * 0.85);
         cambio = true;
       }
-      if (cambio && Math.floor(tSec * 2) !== this._lastSaveTick) {
-        this._lastSaveTick = Math.floor(tSec * 2);
+      if (cambio && Math.floor(tSec) !== this._lastSave) {
+        this._lastSave = Math.floor(tSec);
         saveState();
       }
-      this.aplicarEfectosVisuales(tSec);
+      this.aplicarEfectos(tSec);
     },
 
-    aplicarEfectosVisuales(tSec) {
+    aplicarEfectos(tSec) {
       const fx = UI.elDrunkFX;
       if (!fx) return;
-
       const alc = state.alcohol / 100;
       const res = state.resaca / 100;
       const canvas = document.getElementById('lienzo') || document.querySelector('canvas');
 
-      if (alc < 0.08 && res < 0.08) {
+      if (alc < 0.12 && res < 0.1) {
         fx.style.opacity = '0';
         fx.style.backdropFilter = 'none';
         if (canvas && canvas.dataset.ooTouched) {
@@ -682,10 +588,10 @@
         return;
       }
 
-      const blurPx = (alc * 3.0 + res * 1.0).toFixed(2);
-      const hueDeg = Math.round(Math.sin(tSec * 1.4) * alc * 24);
-      const sat = (1 + alc * 0.4 - res * 0.48).toFixed(2);
-      const vig = Math.min(0.62, alc * 0.42 + res * 0.34).toFixed(2);
+      const blurPx = (alc * 3.1 + res * 1.1).toFixed(2);
+      const hueDeg = Math.round(Math.sin(tSec * 1.35) * alc * 22);
+      const sat = (1 + alc * 0.38 - res * 0.46).toFixed(2);
+      const vig = Math.min(0.6, alc * 0.4 + res * 0.34).toFixed(2);
 
       fx.style.opacity = '1';
       fx.style.backdropFilter = `blur(${blurPx}px) saturate(${sat}) hue-rotate(${hueDeg}deg)`;
@@ -696,9 +602,9 @@
 
       if (canvas) {
         if (alc > 0.32) {
-          const intensidad = (alc - 0.32) / 0.68;
-          const rot = Math.sin(tSec * 1.7) * intensidad * 2.1;
-          const scale = 1 + intensidad * 0.032;
+          const k = (alc - 0.32) / 0.68;
+          const rot = Math.sin(tSec * 1.65) * k * 2.2;
+          const scale = 1 + k * 0.034;
           canvas.style.transform = `scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
           canvas.dataset.ooTouched = '1';
         } else if (canvas.dataset.ooTouched) {
@@ -710,15 +616,224 @@
   };
 
   // ==========================================================================
-  // 6. TRAGAPERRAS DE LOS INTERIORES
+  // 6. TRAGAPERRAS 3D SOLO DENTRO DE LOS INTERIORES DE LOS BARES
   // ==========================================================================
+  const Interiores3D = {
+    creados: false,
+    locales: [],
+    luces: [],
+    intentos: 0,
+
+    detectarLocalesReales() {
+      // 1) Si mod.js expone INTERIORES globalmente, leemos sus dimensiones y centros exactos
+      let rawInt = null;
+      try {
+        if (typeof INTERIORES !== 'undefined' && INTERIORES) rawInt = INTERIORES;
+        else if (window.INTERIORES) rawInt = window.INTERIORES;
+      } catch (_) {}
+
+      const fallback = [
+        { id: 'medievo', nombre: 'El Medievo', icono: '🍺', cx: 760, cz: 960, hw: 7, hd: 6, colorCab: 0x7c1f14, numSlots: 1 },
+        { id: 'cuchitrill', nombre: 'El Cuchi-Trill', icono: '🥃', cx: 860, cz: 960, hw: 8, hd: 7, colorCab: 0x5c1729, numSlots: 2 },
+        { id: 'jaleo', nombre: 'Peña El Jaleo', icono: '🎉', cx: 960, cz: 960, hw: 7, hd: 6, colorCab: 0x2f5420, numSlots: 1 },
+      ];
+
+      // Comprobar en la escena si Peña El Jaleo está en x=1020 o x=960
+      const scene = Bridge.getScene();
+      if (scene && !rawInt) {
+        let cerca960 = 0;
+        let cerca1020 = 0;
+        scene.traverse((obj) => {
+          if (!obj.isMesh || !obj.position) return;
+          if (Math.abs(obj.position.z - 960) < 12) {
+            if (Math.abs(obj.position.x - 960) < 10) cerca960++;
+            if (Math.abs(obj.position.x - 1020) < 10) cerca1020++;
+          }
+        });
+        if (cerca1020 > cerca960 && cerca1020 > 2) {
+          fallback[2].cx = 1020;
+        }
+      }
+
+      if (rawInt) {
+        const lista = Array.isArray(rawInt) ? rawInt : Object.values(rawInt);
+        for (const item of lista) {
+          const nom = String(item.nombre || item.id || '').toLowerCase();
+          const cx = typeof item.cx === 'number' ? item.cx : typeof item.x === 'number' ? item.x : null;
+          const cz = typeof item.cz === 'number' ? item.cz : typeof item.z === 'number' ? item.z : null;
+          if (cx === null || cz === null) continue;
+          const hw = item.hw || (item.w ? item.w / 2 : 7);
+          const hd = item.hd || (item.d ? item.d / 2 : 6);
+          if (nom.includes('medievo')) Object.assign(fallback[0], { cx, cz, hw, hd });
+          else if (nom.includes('cuchi')) Object.assign(fallback[1], { cx, cz, hw, hd });
+          else if (nom.includes('jaleo')) Object.assign(fallback[2], { cx, cz, hw, hd });
+        }
+      }
+
+      // Colocar las máquinas pegadas a la pared derecha (este) de cada interior, mirando al centro
+      return fallback.map((loc) => {
+        const wallX = loc.cx + loc.hw - 0.82;
+        const slots = [];
+        if (loc.numSlots === 2) {
+          slots.push({ id: `${loc.id}_1`, x: wallX, z: loc.cz - 1.3, rotY: -Math.PI / 2, etiqueta: `Tragaperras · ${loc.nombre}` });
+          slots.push({ id: `${loc.id}_2`, x: wallX, z: loc.cz + 0.9, rotY: -Math.PI / 2, etiqueta: `Tragaperras VIP · ${loc.nombre}` });
+        } else {
+          slots.push({ id: `${loc.id}_1`, x: wallX, z: loc.cz - 0.4, rotY: -Math.PI / 2, etiqueta: `Tragaperras · ${loc.nombre}` });
+        }
+        return {
+          ...loc,
+          barra: { x: loc.cx, z: loc.cz - loc.hd + 2.4, radio: 3.4 },
+          tragaperras: slots,
+        };
+      });
+    },
+
+    crearTexPantalla(T) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1b1715';
+      g.fillRect(0, 0, 256, 128);
+      ['🥓', '👑', '🍺'].forEach((ico, i) => {
+        g.fillStyle = '#f7efdf';
+        g.fillRect(14 + i * 78, 16, 70, 96);
+        g.strokeStyle = '#ffc247';
+        g.lineWidth = 4;
+        g.strokeRect(14 + i * 78, 16, 70, 96);
+        g.font = '46px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(ico, 49 + i * 78, 66);
+      });
+      return new T.CanvasTexture(c);
+    },
+
+    crearTexCartel(T) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = '#dd3b26';
+      g.fillRect(0, 0, 256, 64);
+      g.strokeStyle = '#ffc247';
+      g.lineWidth = 6;
+      g.strokeRect(3, 3, 250, 58);
+      g.fillStyle = '#f7efdf';
+      g.font = 'bold 28px Impact, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('TORREZNO SLOT', 128, 34);
+      return new T.CanvasTexture(c);
+    },
+
+    ensure() {
+      if (this.creados) return;
+      const T = Bridge.getTHREE();
+      const scene = Bridge.getScene();
+      if (!T || !scene || typeof scene.add !== 'function') return;
+
+      // Esperar brevemente a que mod.js termine de construir los interiores antes de escanear
+      if (this.intentos < 15) {
+        this.intentos++;
+        return;
+      }
+
+      this.locales = this.detectarLocalesReales();
+      const root = new T.Group();
+      root.name = 'OcioOropesa_SlotsInteriores';
+      const texReels = this.crearTexPantalla(T);
+      const texTop = this.crearTexCartel(T);
+      const matOro = new T.MeshBasicMaterial({ color: 0xffc247 });
+      const matNegro = new T.MeshBasicMaterial({ color: 0x1b1715 });
+      const matRojo = new T.MeshBasicMaterial({ color: 0xdd3b26 });
+
+      for (const loc of this.locales) {
+        const matCab = new T.MeshBasicMaterial({ color: loc.colorCab });
+        for (const s of loc.tragaperras) {
+          const g = new T.Group();
+          g.position.set(s.x, 0, s.z);
+          g.rotation.y = s.rotY;
+
+          const base = new T.Mesh(new T.BoxGeometry(0.92, 0.84, 0.72), matNegro);
+          base.position.y = 0.42;
+          const cuerpo = new T.Mesh(new T.BoxGeometry(0.88, 1.14, 0.64), matCab);
+          cuerpo.position.y = 1.4;
+          const marco = new T.Mesh(new T.BoxGeometry(0.82, 0.5, 0.05), matOro);
+          marco.position.set(0, 1.38, 0.32);
+          const pantalla = new T.Mesh(new T.PlaneGeometry(0.74, 0.42), new T.MeshBasicMaterial({ map: texReels }));
+          pantalla.position.set(0, 1.38, 0.355);
+          const topBox = new T.Mesh(new T.BoxGeometry(0.86, 0.28, 0.58), matNegro);
+          topBox.position.set(0, 2.1, 0);
+          const cartel = new T.Mesh(new T.PlaneGeometry(0.8, 0.22), new T.MeshBasicMaterial({ map: texTop }));
+          cartel.position.set(0, 2.1, 0.3);
+          const botonera = new T.Mesh(new T.BoxGeometry(0.86, 0.14, 0.22), matOro);
+          botonera.position.set(0, 0.94, 0.38);
+          const pal = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.44, 8), matOro);
+          pal.position.set(0.5, 1.32, 0.06);
+          pal.rotation.x = 0.25;
+          const bola = new T.Mesh(new T.SphereGeometry(0.075, 10, 10), matRojo);
+          bola.position.set(0.5, 1.54, 0.12);
+
+          const anillo = new T.Mesh(
+            new T.RingGeometry(0.42, 0.58, 24),
+            new T.MeshBasicMaterial({ color: 0xffc247, side: T.DoubleSide, transparent: true, opacity: 0.7 })
+          );
+          anillo.rotation.x = -Math.PI / 2;
+          anillo.position.set(0, 0.05, 0.92);
+
+          g.add(base, cuerpo, marco, pantalla, topBox, cartel, botonera, pal, bola, anillo);
+          root.add(g);
+          this.luces.push(anillo);
+        }
+      }
+
+      scene.add(root);
+      this.creados = true;
+    },
+
+    animar(tSec) {
+      const op = 0.45 + Math.sin(tSec * 4) * 0.25;
+      for (const l of this.luces) {
+        if (l.material) l.material.opacity = op;
+      }
+    },
+
+    detectarContexto() {
+      const pos = Bridge.getPlayerPos();
+      if (!pos || !this.locales.length) return { interior: null, slot: null, barra: false };
+
+      let interior = null;
+      for (const loc of this.locales) {
+        if (Math.abs(pos.x - loc.cx) <= loc.hw + 1.5 && Math.abs(pos.z - loc.cz) <= loc.hd + 1.5) {
+          interior = loc;
+          break;
+        }
+      }
+      if (!interior) return { interior: null, slot: null, barra: false };
+
+      let slot = null;
+      let minD = 2.8;
+      for (const s of interior.tragaperras) {
+        const d = Math.hypot(pos.x - s.x, pos.z - s.z);
+        if (d < minD) {
+          minD = d;
+          slot = s;
+        }
+      }
+
+      const dBarra = Math.hypot(pos.x - interior.barra.x, pos.z - interior.barra.z);
+      return { interior, slot, barra: dBarra <= interior.barra.radio };
+    },
+  };
+
   const Tragaperras = {
     girando: false,
     rodillos: [SLOT_SIMBOLOS[0], SLOT_SIMBOLOS[1], SLOT_SIMBOLOS[2]],
     ultimoMensaje: 'Elige apuesta y dale a TIRAR.',
     maquinaActiva: null,
 
-    elegirSimboloAleatorio() {
+    elegirSimbolo() {
       const total = SLOT_SIMBOLOS.reduce((a, s) => a + s.peso, 0);
       let r = Math.random() * total;
       for (const s of SLOT_SIMBOLOS) {
@@ -741,278 +856,82 @@
       if (!Bridge.modificarDinero(-apuesta, '')) return;
 
       this.girando = true;
-      state.slotTiradas += 1;
-      state.slotApostadoTotal += apuesta;
       state.boteTragaperras += Math.max(5, Math.round(apuesta * 0.25));
-      this.ultimoMensaje = 'Girando rodillos…';
+      this.ultimoMensaje = 'Girando…';
       saveState();
       UI.renderModal();
 
-      const finales = [
-        this.elegirSimboloAleatorio(),
-        this.elegirSimboloAleatorio(),
-        this.elegirSimboloAleatorio(),
-      ];
-
+      const finales = [this.elegirSimbolo(), this.elegirSimbolo(), this.elegirSimbolo()];
       const parado = [false, false, false];
       const anim = setInterval(() => {
         AudioFX.slotTick();
         for (let i = 0; i < 3; i++) {
-          if (!parado[i]) {
-            this.rodillos[i] = SLOT_SIMBOLOS[Math.floor(Math.random() * SLOT_SIMBOLOS.length)];
-          }
+          if (!parado[i]) this.rodillos[i] = SLOT_SIMBOLOS[Math.floor(Math.random() * SLOT_SIMBOLOS.length)];
         }
         UI.actualizarRodillosDOM();
       }, 75);
 
-      [520, 920, 1360].forEach((ms, idx) => {
+      [500, 900, 1340].forEach((ms, idx) => {
         setTimeout(() => {
           parado[idx] = true;
           this.rodillos[idx] = finales[idx];
           AudioFX.slotStop(idx);
           UI.actualizarRodillosDOM();
-
           if (idx === 2) {
             clearInterval(anim);
-            this.resolverTirada(finales, apuesta);
+            this.resolver(finales, apuesta);
           }
         }, ms);
       });
     },
 
-    resolverTirada(res, apuesta) {
+    resolver(res, apuesta) {
       this.girando = false;
       const [a, b, c] = res;
       let premio = 0;
-      let esJackpot = false;
+      let jackpot = false;
 
       if (a.id === b.id && b.id === c.id) {
         if (a.id === 'torrezno') {
           premio = Math.max(apuesta * a.mult3, state.boteTragaperras);
           state.boteTragaperras = 2500;
-          esJackpot = true;
+          jackpot = true;
           this.ultimoMensaje = `¡BOTE DEL TORREZNO! +${premio.toLocaleString('es-ES')} €`;
         } else if (a.mult3 > 0) {
           premio = Math.round(apuesta * a.mult3);
           this.ultimoMensaje = `¡TRÍO DE ${a.nombre.toUpperCase()}! +${premio.toLocaleString('es-ES')} €`;
         } else {
-          this.ultimoMensaje = 'Triple Resaca… mala suerte.';
+          this.ultimoMensaje = 'Mala suerte…';
         }
       } else {
-        const pareja = a.id === b.id ? a : b.id === c.id ? b : a.id === c.id ? a : null;
-        if (pareja && pareja.mult2 > 0) {
-          premio = Math.round(apuesta * pareja.mult2);
-          this.ultimoMensaje = `Pareja de ${pareja.nombre}: +${premio.toLocaleString('es-ES')} €`;
+        const par = a.id === b.id ? a : b.id === c.id ? b : a.id === c.id ? a : null;
+        if (par && par.mult2 > 0) {
+          premio = Math.round(apuesta * par.mult2);
+          this.ultimoMensaje = `Pareja de ${par.nombre}: +${premio.toLocaleString('es-ES')} €`;
         } else {
-          this.ultimoMensaje = 'Sin premio. El bote sigue subiendo.';
+          this.ultimoMensaje = 'Sin premio. El bote sube.';
         }
       }
 
       if (premio > 0) {
         state.slotGanadoTotal += premio;
-        AudioFX.slotWin(esJackpot);
-        Bridge.modificarDinero(premio, esJackpot ? 'JACKPOT Tragaperras' : 'Tragaperras');
+        AudioFX.slotWin(jackpot);
+        Bridge.modificarDinero(premio, jackpot ? 'JACKPOT Tragaperras' : 'Tragaperras');
       }
-
       saveState();
-      UI.actualizarDock();
       UI.renderModal();
     },
   };
 
   // ==========================================================================
-  // 7. MODELADO 3D DE TRAGAPERRAS DENTRO DE EL MEDIEVO, CUCHI-TRILL Y JALEO
-  // ==========================================================================
-  const Interiores3D = {
-    creados: false,
-    grupo: null,
-    lucesMarquesina: [],
-
-    crearTexturaPantalla(T) {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 128;
-      const g = c.getContext('2d');
-      g.fillStyle = '#1b1715';
-      g.fillRect(0, 0, 256, 128);
-      // 3 ventanas de rodillo
-      const iconos = ['🥓', '👑', '🍺'];
-      for (let i = 0; i < 3; i++) {
-        g.fillStyle = '#f7efdf';
-        g.fillRect(14 + i * 78, 16, 70, 96);
-        g.strokeStyle = '#ffc247';
-        g.lineWidth = 4;
-        g.strokeRect(14 + i * 78, 16, 70, 96);
-        g.font = '48px sans-serif';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillText(iconos[i], 49 + i * 78, 66);
-      }
-      const tex = new T.CanvasTexture(c);
-      tex.needsUpdate = true;
-      return tex;
-    },
-
-    crearTexturaCartel(T, titulo) {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 64;
-      const g = c.getContext('2d');
-      g.fillStyle = '#dd3b26';
-      g.fillRect(0, 0, 256, 64);
-      g.strokeStyle = '#ffc247';
-      g.lineWidth = 6;
-      g.strokeRect(3, 3, 250, 58);
-      g.fillStyle = '#f7efdf';
-      g.font = 'bold 28px Impact, sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(titulo, 128, 34);
-      const tex = new T.CanvasTexture(c);
-      tex.needsUpdate = true;
-      return tex;
-    },
-
-    ensure() {
-      if (this.creados) return;
-      const T = Bridge.getTHREE();
-      const scene = Bridge.getScene();
-      if (!T || !scene || typeof scene.add !== 'function') return;
-
-      const root = new T.Group();
-      root.name = 'OcioOropesa_TragaperrasInteriores';
-      const texReels = this.crearTexturaPantalla(T);
-      const texTop = this.crearTexturaCartel(T, 'TORREZNO SLOT');
-
-      const matLaton = new T.MeshStandardMaterial
-        ? new T.MeshStandardMaterial({ color: 0xffc247, metalness: 0.6, roughness: 0.35 })
-        : new T.MeshBasicMaterial({ color: 0xffc247 });
-      const matNegro = new T.MeshBasicMaterial({ color: 0x1b1715 });
-      const matRojo = new T.MeshBasicMaterial({ color: 0xdd3b26 });
-
-      for (const loc of LOCALES_INTERIORES) {
-        const matCab = new T.MeshBasicMaterial({ color: loc.colorCabina });
-
-        for (const slot of loc.tragaperras) {
-          const g = new T.Group();
-          g.position.set(slot.x, 0, slot.z);
-          g.rotation.y = slot.rotY;
-
-          // Base + mueble principal
-          const base = new T.Mesh(new T.BoxGeometry(0.92, 0.85, 0.72), matNegro);
-          base.position.y = 0.425;
-          const cuerpo = new T.Mesh(new T.BoxGeometry(0.88, 1.15, 0.64), matCab);
-          cuerpo.position.y = 1.42;
-
-          // Marco dorado frontal + pantalla de rodillos
-          const marco = new T.Mesh(new T.BoxGeometry(0.82, 0.5, 0.05), matLaton);
-          marco.position.set(0, 1.38, 0.32);
-          const pantalla = new T.Mesh(
-            new T.PlaneGeometry(0.74, 0.42),
-            new T.MeshBasicMaterial({ map: texReels })
-          );
-          pantalla.position.set(0, 1.38, 0.355);
-
-          // Marquesina superior iluminada
-          const topBox = new T.Mesh(new T.BoxGeometry(0.86, 0.28, 0.58), matNegro);
-          topBox.position.set(0, 2.12, 0);
-          const cartel = new T.Mesh(
-            new T.PlaneGeometry(0.8, 0.22),
-            new T.MeshBasicMaterial({ map: texTop })
-          );
-          cartel.position.set(0, 2.12, 0.3);
-
-          // Bandeja de monedas y botonera
-          const botonera = new T.Mesh(new T.BoxGeometry(0.86, 0.14, 0.22), matLaton);
-          botonera.position.set(0, 0.94, 0.38);
-          const bandeja = new T.Mesh(new T.BoxGeometry(0.68, 0.16, 0.16), matNegro);
-          bandeja.position.set(0, 0.62, 0.36);
-
-          // Palanca lateral derecha
-          const barraPal = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.45, 8), matLaton);
-          barraPal.position.set(0.5, 1.32, 0.06);
-          barraPal.rotation.x = 0.25;
-          const bolaPal = new T.Mesh(new T.SphereGeometry(0.075, 10, 10), matRojo);
-          bolaPal.position.set(0.5, 1.54, 0.12);
-
-          // Señal discreta en el suelo delante de la máquina
-          const marca = new T.Mesh(
-            new T.RingGeometry(0.45, 0.62, 24),
-            new T.MeshBasicMaterial({
-              color: 0xffc247,
-              side: T.DoubleSide,
-              transparent: true,
-              opacity: 0.72,
-            })
-          );
-          marca.rotation.x = -Math.PI / 2;
-          marca.position.set(0, 0.05, 0.95);
-
-          g.add(base, cuerpo, marco, pantalla, topBox, cartel, botonera, bandeja, barraPal, bolaPal, marca);
-          root.add(g);
-          this.lucesMarquesina.push(marca);
-        }
-      }
-
-      scene.add(root);
-      this.grupo = root;
-      this.creados = true;
-    },
-
-    animar(tSec) {
-      const op = 0.45 + Math.sin(tSec * 4) * 0.25;
-      for (const m of this.lucesMarquesina) {
-        if (m.material) m.material.opacity = op;
-      }
-    },
-
-    /**
-     * Detecta si el jugador está dentro de uno de los 3 interiores
-     * y si está frente a una tragaperras o frente a la barra.
-     */
-    detectarContexto() {
-      const pos = Bridge.getPlayerPos();
-      if (!pos) return { interior: null, slot: null, barra: false };
-
-      let interiorActual = null;
-      for (const loc of LOCALES_INTERIORES) {
-        if (
-          Math.abs(pos.x - loc.centro.x) <= loc.hw + 1.5 &&
-          Math.abs(pos.z - loc.centro.z) <= loc.hd + 1.5
-        ) {
-          interiorActual = loc;
-          break;
-        }
-      }
-      if (!interiorActual) return { interior: null, slot: null, barra: false };
-
-      // 1) Comprobar proximidad a alguna máquina tragaperras dentro del local
-      let slotCercana = null;
-      let minDist = 3.0;
-      for (const s of interiorActual.tragaperras) {
-        const d = Math.hypot(pos.x - s.x, pos.z - s.z);
-        if (d < minDist) {
-          minDist = d;
-          slotCercana = s;
-        }
-      }
-
-      // 2) Comprobar proximidad a la barra del local
-      const dBarra = Math.hypot(pos.x - interiorActual.barra.x, pos.z - interiorActual.barra.z);
-      const enBarra = dBarra <= interiorActual.barra.radio;
-
-      return { interior: interiorActual, slot: slotCercana, barra: enBarra };
-    },
-  };
-
-  // ==========================================================================
-  // 8. PACHANGAS DE FÚTBOL SALA (917, -421)
+  // 7. PACHANGA INTERACTUABLE EN LAS PISTAS DE FÚTBOL SALA (917, -421)
   // ==========================================================================
   const Pachanga = {
-    grupoCampo: null,
+    inicializado3D: false,
     mallaBalon: null,
     mallaPortero: null,
-    inicializado3D: false,
+    mallaOrganizador: null,
+    marcadorBalonOrg: null,
 
     ball: { x: PISTA_FUTBOL.cx, y: 0.45, z: PISTA_FUTBOL.cz, vx: 0, vy: 0, vz: 0, radio: 0.45 },
     modoPartido: false,
@@ -1020,10 +939,48 @@
     golesRival: 0,
     tiempoRestante: PISTA_FUTBOL.duracionPartidoSec,
     ultimoChut: 0,
-    ultimoSyncRed: 0,
-    enCelebracionGol: false,
+    ultimoSync: 0,
+    enGol: false,
     porteroX: PISTA_FUTBOL.cx,
     porteroDir: 1,
+
+    crearArbitro3D(T) {
+      const g = new T.Group();
+      const mPiel = new T.MeshBasicMaterial({ color: 0xf1c29b });
+      const mCamiseta = new T.MeshBasicMaterial({ color: 0x1b1715 });
+      const mFranja = new T.MeshBasicMaterial({ color: 0xffc247 });
+      const mPantalon = new T.MeshBasicMaterial({ color: 0x262626 });
+
+      const piernaI = new T.Mesh(new T.CylinderGeometry(0.11, 0.1, 0.78, 8), mPantalon);
+      piernaI.position.set(-0.15, 0.39, 0);
+      const piernaD = new T.Mesh(new T.CylinderGeometry(0.11, 0.1, 0.78, 8), mPantalon);
+      piernaD.position.set(0.15, 0.39, 0);
+      const torso = new T.Mesh(new T.BoxGeometry(0.52, 0.66, 0.28), mCamiseta);
+      torso.position.y = 1.1;
+      const franja = new T.Mesh(new T.BoxGeometry(0.54, 0.14, 0.3), mFranja);
+      franja.position.y = 1.16;
+      const cabeza = new T.Mesh(new T.SphereGeometry(0.21, 12, 12), mPiel);
+      cabeza.position.y = 1.65;
+      const gorra = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.1, 10), mCamiseta);
+      gorra.position.y = 1.81;
+
+      const aro = new T.Mesh(
+        new T.RingGeometry(0.85, 1.1, 24),
+        new T.MeshBasicMaterial({ color: 0x5f7d34, side: T.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      aro.rotation.x = -Math.PI / 2;
+      aro.position.y = 0.08;
+
+      const marca = new T.Mesh(
+        new T.OctahedronGeometry(0.24, 0),
+        new T.MeshBasicMaterial({ color: 0xffc247 })
+      );
+      marca.position.y = 2.35;
+      this.marcadorBalonOrg = marca;
+
+      g.add(piernaI, piernaD, torso, franja, cabeza, gorra, aro, marca);
+      return g;
+    },
 
     ensure3D() {
       if (this.inicializado3D) return true;
@@ -1032,8 +989,8 @@
       if (!T || !scene || typeof scene.add !== 'function') return false;
 
       const root = new T.Group();
-      root.name = 'OcioOropesa_Pachanga';
-      const { cx, cz, mitadAnchoX, mitadLargoZ, anchoPorteria, altoPorteria } = PISTA_FUTBOL;
+      root.name = 'OcioOropesa_PachangaPistas';
+      const { cx, cz, mitadAnchoX, mitadLargoZ, anchoPorteria, altoPorteria, organizador } = PISTA_FUTBOL;
 
       const lineMat = new T.MeshBasicMaterial({ color: 0xf7efdf, side: T.DoubleSide });
       const addLine = (w, l, x, z) => {
@@ -1056,12 +1013,7 @@
       const crearPorteria = (zPos, colorRed) => {
         const g = new T.Group();
         const postMat = new T.MeshBasicMaterial({ color: 0xf7efdf });
-        const netMat = new T.MeshBasicMaterial({
-          color: colorRed,
-          transparent: true,
-          opacity: 0.28,
-          side: T.DoubleSide,
-        });
+        const netMat = new T.MeshBasicMaterial({ color: colorRed, transparent: true, opacity: 0.28, side: T.DoubleSide });
         const postGeo = new T.CylinderGeometry(0.11, 0.11, altoPorteria, 10);
         const izq = new T.Mesh(postGeo, postMat);
         izq.position.set(-anchoPorteria / 2, altoPorteria / 2, 0);
@@ -1076,43 +1028,35 @@
         g.position.set(cx, 0, zPos);
         root.add(g);
       };
-
       crearPorteria(cz - mitadLargoZ, 0xdd3b26);
       crearPorteria(cz + mitadLargoZ, 0x3f86c4);
 
-      const balon = new T.Mesh(
-        new T.IcosahedronGeometry(this.ball.radio, 1),
-        new T.MeshBasicMaterial({ color: 0xf7efdf })
-      );
-      balon.add(
-        new T.Mesh(
-          new T.IcosahedronGeometry(this.ball.radio + 0.015, 0),
-          new T.MeshBasicMaterial({ color: 0x1b1715, wireframe: true })
-        )
-      );
+      const balon = new T.Mesh(new T.IcosahedronGeometry(this.ball.radio, 1), new T.MeshBasicMaterial({ color: 0xf7efdf }));
+      balon.add(new T.Mesh(new T.IcosahedronGeometry(this.ball.radio + 0.015, 0), new T.MeshBasicMaterial({ color: 0x1b1715, wireframe: true })));
       balon.position.set(this.ball.x, this.ball.y, this.ball.z);
       root.add(balon);
       this.mallaBalon = balon;
 
-      const portero = new T.Group();
-      const cuerpo = new T.Mesh(
-        new T.CylinderGeometry(0.45, 0.55, 1.5, 10),
-        new T.MeshBasicMaterial({ color: 0xdd3b26 })
-      );
+      // Organizador / árbitro en la banda de las pistas para empezar el partido interactuando ahí mismo
+      const org = this.crearArbitro3D(T);
+      org.position.set(organizador.x, 0, organizador.z);
+      org.rotation.y = Math.PI / 2;
+      root.add(org);
+      this.mallaOrganizador = org;
+
+      // Portero IA rival
+      const port = new T.Group();
+      const cuerpo = new T.Mesh(new T.CylinderGeometry(0.42, 0.5, 1.45, 10), new T.MeshBasicMaterial({ color: 0xdd3b26 }));
       cuerpo.position.y = 0.85;
-      const cabeza = new T.Mesh(
-        new T.SphereGeometry(0.32, 10, 10),
-        new T.MeshBasicMaterial({ color: 0xf7efdf })
-      );
-      cabeza.position.y = 1.85;
-      portero.add(cuerpo, cabeza);
-      portero.position.set(cx, 0, cz - mitadLargoZ + 1.4);
-      portero.visible = false;
-      root.add(portero);
-      this.mallaPortero = portero;
+      const cab = new T.Mesh(new T.SphereGeometry(0.28, 10, 10), new T.MeshBasicMaterial({ color: 0xf1c29b }));
+      cab.position.y = 1.78;
+      port.add(cuerpo, cab);
+      port.position.set(cx, 0, cz - mitadLargoZ + 1.4);
+      port.visible = false;
+      root.add(port);
+      this.mallaPortero = port;
 
       scene.add(root);
-      this.grupoCampo = root;
       this.inicializado3D = true;
       return true;
     },
@@ -1128,64 +1072,43 @@
       this.emitirRed();
     },
 
-    irAPistas() {
-      Bridge.teletransportarJugador(PISTA_FUTBOL.cx, 1, PISTA_FUTBOL.cz + 6);
-      this.resetBalon();
-      UI.toast('Pistas de fútbol sala (917, -421)', 'info');
-      UI.toggleModal(false);
-    },
-
     iniciarPartido() {
       this.ensure3D();
       this.modoPartido = true;
       this.golesOropesa = 0;
       this.golesRival = 0;
       this.tiempoRestante = PISTA_FUTBOL.duracionPartidoSec;
-      this.enCelebracionGol = false;
+      this.enGol = false;
       if (this.mallaPortero) this.mallaPortero.visible = true;
-
-      const pos = Bridge.getPlayerPos();
-      if (!pos || Math.hypot(pos.x - PISTA_FUTBOL.cx, pos.z - PISTA_FUTBOL.cz) > 35) {
-        Bridge.teletransportarJugador(PISTA_FUTBOL.cx, 1, PISTA_FUTBOL.cz + 6);
-      }
-
       this.resetBalon();
       AudioFX.silbato();
-      UI.toast(`Pachanga iniciada · Marca en la portería roja (+${PISTA_FUTBOL.premioVictoria} €)`, 'ok');
-      UI.toggleModal(false);
+      UI.toast(`¡Pachanga! Marca en la portería roja (+${PISTA_FUTBOL.premioVictoria} €)`, 'ok');
     },
 
-    terminarPartido(motivo = '') {
+    terminarPartido() {
       this.modoPartido = false;
       if (this.mallaPortero) this.mallaPortero.visible = false;
       AudioFX.silbato();
-
       if (this.golesOropesa > this.golesRival) {
         state.pachangasGanadas += 1;
         saveState();
-        Bridge.modificarDinero(PISTA_FUTBOL.premioVictoria, `Pachanga ${this.golesOropesa}-${this.golesRival}`);
-        UI.toast(`¡VICTORIA! ${this.golesOropesa}-${this.golesRival} ${motivo}`, 'ok');
+        Bridge.modificarDinero(PISTA_FUTBOL.premioVictoria, `Pachanga ganada (${this.golesOropesa}-${this.golesRival})`);
       } else if (this.golesOropesa === this.golesRival) {
-        Bridge.modificarDinero(400, `Empate ${this.golesOropesa}-${this.golesRival}`);
+        Bridge.modificarDinero(400, `Empate (${this.golesOropesa}-${this.golesRival})`);
       } else {
         UI.toast(`Derrota ${this.golesOropesa}-${this.golesRival}`, 'err');
       }
-      UI.renderModal();
     },
 
     chutar(potencia = 24) {
       const now = performance.now();
       if (now - this.ultimoChut < 260) return;
-
       const pos = Bridge.getPlayerPos();
       if (!pos) return;
       const dx = this.ball.x - pos.x;
       const dz = this.ball.z - pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 4.4) {
-        UI.toast('Acércate más al balón para chutar', 'info');
-        return;
-      }
+      if (dist > 4.6) return;
 
       this.ultimoChut = now;
       let dirX = dx;
@@ -1211,14 +1134,11 @@
     },
 
     registrarGol(paraOropesa) {
-      if (this.enCelebracionGol) return;
-      this.enCelebracionGol = true;
+      if (this.enGol) return;
+      this.enGol = true;
       AudioFX.gol();
-
       if (paraOropesa) {
         this.golesOropesa += 1;
-        state.golesTotales += 1;
-        saveState();
         UI.toast(`¡GOLAZO DE OROPESA! (${this.golesOropesa}-${this.golesRival})`, 'ok');
       } else {
         this.golesRival += 1;
@@ -1227,18 +1147,19 @@
 
       setTimeout(() => {
         this.resetBalon();
-        this.enCelebracionGol = false;
+        this.enGol = false;
         if (this.modoPartido) {
-          if (this.golesOropesa >= PISTA_FUTBOL.golesVictoria) this.terminarPartido('5 goles');
-          else if (this.golesRival >= PISTA_FUTBOL.golesVictoria) this.terminarPartido('Rival a 5');
+          if (this.golesOropesa >= PISTA_FUTBOL.golesVictoria || this.golesRival >= PISTA_FUTBOL.golesVictoria) {
+            this.terminarPartido();
+          }
         }
-      }, 1500);
+      }, 1450);
     },
 
     emitirRed() {
       const now = performance.now();
-      if (now - this.ultimoSyncRed < 65) return;
-      this.ultimoSyncRed = now;
+      if (now - this.ultimoSync < 65) return;
+      this.ultimoSync = now;
       Bridge.enviarMultijugador({
         ball: {
           x: Number(this.ball.x.toFixed(2)),
@@ -1261,13 +1182,18 @@
       }
     },
 
-    tick(dt) {
+    tick(dt, tSec) {
       this.ensure3D();
-      const { cx, cz, mitadAnchoX, mitadLargoZ, anchoPorteria, altoPorteria } = PISTA_FUTBOL;
+      const { cx, cz, mitadAnchoX, mitadLargoZ, anchoPorteria, altoPorteria, organizador } = PISTA_FUTBOL;
+
+      if (this.marcadorBalonOrg) {
+        this.marcadorBalonOrg.rotation.y = tSec * 2.2;
+        this.marcadorBalonOrg.position.y = 2.35 + Math.sin(tSec * 3.2) * 0.14;
+      }
 
       if (this.modoPartido) {
         this.tiempoRestante = Math.max(0, this.tiempoRestante - dt);
-        if (this.tiempoRestante <= 0) this.terminarPartido('Tiempo');
+        if (this.tiempoRestante <= 0) this.terminarPartido();
       }
 
       if (this.modoPartido && this.mallaPortero) {
@@ -1288,23 +1214,39 @@
           this.ball.vx += (Math.random() - 0.5) * 6;
           this.ball.vy = 3.5;
           AudioFX.patada();
-          UI.toast('Parada del portero', 'info');
         }
       }
 
       const pos = Bridge.getPlayerPos();
-      if (pos && !this.enCelebracionGol) {
+      let cercaOrganizador = false;
+      let cercaBalon = false;
+      let enPistas = false;
+
+      if (pos) {
+        const dPista = Math.hypot(pos.x - cx, pos.z - cz);
+        enPistas = dPista < 28 || this.modoPartido;
+        const dOrg = Math.hypot(pos.x - organizador.x, pos.z - organizador.z);
+        cercaOrganizador = dOrg <= 4.2 && !this.modoPartido;
+
+        // El organizador mira hacia el jugador si está cerca
+        if (this.mallaOrganizador && dOrg < 12) {
+          this.mallaOrganizador.rotation.y = Math.atan2(pos.x - organizador.x, pos.z - organizador.z);
+        }
+
         const dx = this.ball.x - pos.x;
         const dz = this.ball.z - pos.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 1.65 && dist > 0.01 && this.ball.y < 1.5) {
-          const push = (1.65 - dist) * 14;
-          this.ball.vx += (dx / dist) * push * dt * 8;
-          this.ball.vz += (dz / dist) * push * dt * 8;
+        const distBalon = Math.hypot(dx, dz);
+        cercaBalon = distBalon < 5.0 && enPistas;
+
+        if (!this.enGol && distBalon < 1.65 && distBalon > 0.01 && this.ball.y < 1.5) {
+          const push = (1.65 - distBalon) * 14;
+          this.ball.vx += (dx / distBalon) * push * dt * 8;
+          this.ball.vz += (dz / distBalon) * push * dt * 8;
           this.emitirRed();
         }
       }
 
+      // Física del balón
       const b = this.ball;
       b.vy -= 19.5 * dt;
       b.x += b.vx * dt;
@@ -1324,7 +1266,7 @@
       }
 
       const enAncho = Math.abs(b.x - cx) <= anchoPorteria / 2 - 0.25 && b.y <= altoPorteria;
-      if (!this.enCelebracionGol) {
+      if (!this.enGol) {
         if (b.z < cz - mitadLargoZ && enAncho) this.registrarGol(true);
         else if (b.z > cz + mitadLargoZ && enAncho) this.registrarGol(false);
       }
@@ -1337,7 +1279,7 @@
         b.vx = -Math.abs(b.vx) * 0.72;
       }
 
-      if (!enAncho || this.enCelebracionGol) {
+      if (!enAncho || this.enGol) {
         if (b.z < cz - mitadLargoZ + b.radio) {
           b.z = cz - mitadLargoZ + b.radio;
           b.vz = Math.abs(b.vz) * 0.72;
@@ -1353,18 +1295,15 @@
         this.mallaBalon.rotation.z -= b.vx * dt * 1.4;
       }
 
-      if (pos) {
-        const enPistas = Math.hypot(pos.x - cx, pos.z - cz) < 38 || this.modoPartido;
-        UI.actualizarHUDFutbol(enPistas);
-      }
+      UI.actualizarFutbol(this.modoPartido, cercaBalon || this.modoPartido);
+      return { cercaOrganizador };
     },
   };
 
   // ==========================================================================
-  // 9. NUEVO HUD ESTILO CARTEL NATIVO (MÓVIL + PC, DENTRO DE #todo)
+  // 8. INTERFAZ CONTEXTUAL MÍNIMA (CERO HUD FIJO DE OCIO)
   // ==========================================================================
   const UI = {
-    elDockBtn: null,
     elPrompt: null,
     elFutBar: null,
     elFutTouch: null,
@@ -1372,111 +1311,46 @@
     elToasts: null,
     elDrunkFX: null,
     elBlackout: null,
-    tab: 'bares',
-    ctx: { interior: null, slot: null, barra: false },
+    modalModo: null, // 'barra' | 'tragaperras' | null
+    accionActual: null, // { tipo, texto, fn }
 
     init() {
       this.inyectarEstilos();
       this.crearDOM();
-      this.actualizarDock();
 
       window.addEventListener('keydown', (e) => {
         if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
         const k = e.key.toLowerCase();
-        if (k === 'o') {
-          this.toggleModal();
-        } else if (k === 'escape' && this.elModal.classList.contains('open')) {
-          this.toggleModal(false);
+        if (k === 'escape' && this.modalModo) {
+          this.cerrarModal();
+        } else if (k === 'e' && this.accionActual && !this.modalModo) {
+          this.accionActual.fn();
         } else if (k === 'f') {
           const pos = Bridge.getPlayerPos();
-          if (pos && Math.hypot(pos.x - PISTA_FUTBOL.cx, pos.z - PISTA_FUTBOL.cz) < 42) {
+          if (pos && Math.hypot(pos.x - PISTA_FUTBOL.cx, pos.z - PISTA_FUTBOL.cz) < 35) {
             Pachanga.chutar();
           }
         } else if (k === 'r') {
           const pos = Bridge.getPlayerPos();
-          if (pos && Math.hypot(pos.x - PISTA_FUTBOL.cx, pos.z - PISTA_FUTBOL.cz) < 42) {
+          if (pos && Math.hypot(pos.x - PISTA_FUTBOL.cx, pos.z - PISTA_FUTBOL.cz) < 35) {
             Pachanga.resetBalon();
             UI.toast('Balón al centro', 'info');
-          }
-        } else if (k === 'e') {
-          if (this.ctx.slot) {
-            Tragaperras.maquinaActiva = this.ctx.slot;
-            this.tab = 'tragaperras';
-            this.toggleModal(true);
-          } else if (this.ctx.barra) {
-            this.tab = 'bares';
-            this.toggleModal(true);
           }
         }
       });
     },
 
-    ensureSharedDock() {
-      const root = Bridge.getRootUI();
-      let dock = document.getElementById('osl-dock');
-      if (!dock) {
-        dock = document.createElement('div');
-        dock.id = 'osl-dock';
-        root.appendChild(dock);
-      }
-      return dock;
-    },
-
     inyectarEstilos() {
-      if (document.getElementById('osl-ocio-v2-css')) return;
+      if (document.getElementById('osl-ocio-v3-css')) return;
       const s = document.createElement('style');
-      s.id = 'osl-ocio-v2-css';
+      s.id = 'osl-ocio-v3-css';
       s.textContent = `
-        /* Dock compartido superior-central: solo visible en partida */
-        #osl-dock {
-          display: none;
-          position: absolute;
-          top: calc(10px + var(--sa, 0px));
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 4;
-          gap: 6px;
-          align-items: center;
-          pointer-events: none;
-        }
-        body[data-est="juego"] #osl-dock { display: flex; }
-
-        .osl-chip {
-          pointer-events: auto;
-          min-height: 36px;
-          padding: 0 12px;
-          background: rgba(27, 23, 21, 0.84);
-          color: var(--hueso, #f7efdf);
-          border-left: 4px solid var(--sol, #ffc247);
-          font: 700 15px/1 "Barlow Semi Condensed", "Arial Narrow", sans-serif;
-          letter-spacing: .3px;
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          touch-action: manipulation;
-          text-shadow: 0 1px 2px #000b;
-          white-space: nowrap;
-        }
-        .osl-chip:active { background: var(--pim, #dd3b26); }
-        .osl-chip.ocio { border-left-color: var(--pim, #dd3b26); }
-        .osl-chip .car-sm {
-          font-family: "Passion One", Impact, sans-serif;
-          font-weight: 400;
-          font-size: 19px;
-          letter-spacing: .4px;
-        }
-        .osl-chip .tag-alc { color: var(--sol, #ffc247); font-size: 14px; }
-        .osl-chip .tag-alc.alto { color: #ff6b50; }
-        .bajo .osl-chip { min-height: 32px; padding: 0 9px; font-size: 13px; }
-        .bajo .osl-chip .car-sm { font-size: 17px; }
-
-        /* Efectos de alcohol y blackout dentro de #todo (rota en móvil) */
         #oo-drunk-fx {
           position: absolute; inset: 0; z-index: 2; pointer-events: none;
           opacity: 0; transition: opacity .35s ease;
         }
         #oo-blackout {
-          position: absolute; inset: 0; z-index: 8; background: #120907;
+          position: absolute; inset: 0; z-index: 10; background: #120907;
           color: var(--hueso, #f7efdf); display: flex; flex-direction: column;
           align-items: center; justify-content: center; text-align: center;
           padding: 24px; opacity: 0; pointer-events: none; transition: opacity .7s ease;
@@ -1487,237 +1361,144 @@
           color: var(--sol, #ffc247); text-shadow: 0 3px 0 var(--pim2, #9c2214);
         }
         .oo-bo-sub { font-size: 19px; margin-top: 10px; }
-        .oo-bo-small { font-size: 15px; opacity: .8; margin-top: 8px; max-width: 44ch; }
 
-        /* Botón contextual estilo #usar nativo (táctil y teclado) */
+        /* Botón contextual nativo estilo #usar (táctil + PC) */
         #oo-prompt {
           display: none;
           position: absolute;
           left: 50%;
-          top: calc(var(--H, 100vh) * 0.68);
+          top: calc(var(--H, 100vh) * 0.67);
           transform: translateX(-50%);
-          z-index: 4;
+          z-index: 6;
           min-height: 46px;
           padding: 0 18px;
           background: var(--sol, #ffc247);
           color: var(--tinta, #1b1715);
           font: 700 17px/1 "Barlow Semi Condensed", sans-serif;
-          letter-spacing: .3px;
           white-space: nowrap;
           box-shadow: 0 3px 0 var(--tinta, #1b1715);
+          pointer-events: auto;
           touch-action: manipulation;
         }
         #oo-prompt:active { transform: translateX(-50%) translateY(2px); }
         body[data-est="juego"] #oo-prompt.show { display: inline-flex; align-items: center; gap: 8px; }
 
-        /* Marcador compacto de Pachanga */
+        /* Marcador de Pachanga: solo visible durante partido activo */
         #oo-fut-bar {
           display: none;
           position: absolute;
-          top: calc(52px + var(--sa, 0px));
+          top: calc(12px + var(--sa, 0px));
           left: 50%;
           transform: translateX(-50%);
-          z-index: 4;
+          z-index: 6;
           background: rgba(27, 23, 21, 0.88);
           border-left: 4px solid var(--oliva, #5f7d34);
-          padding: 5px 12px;
+          padding: 6px 14px;
           align-items: center;
-          gap: 10px;
-          font-size: 15px;
+          gap: 12px;
           color: var(--hueso, #f7efdf);
           white-space: nowrap;
         }
         body[data-est="juego"] #oo-fut-bar.show { display: flex; }
-        .oo-fut-sc {
-          font: 400 22px/1 "Passion One", Impact, sans-serif;
-          color: var(--sol, #ffc247);
-          letter-spacing: .5px;
-        }
-        .oo-fut-btn {
-          background: var(--oliva, #5f7d34);
-          color: var(--hueso, #f7efdf);
-          min-height: 32px;
-          padding: 0 10px;
-          font-weight: 700;
-          font-size: 14px;
-          touch-action: manipulation;
-        }
+        .oo-fut-sc { font: 400 24px/1 "Passion One", Impact, sans-serif; color: var(--sol, #ffc247); }
 
-        /* Botón táctil de CHUTAR en móvil (zona libre centro-izquierda) */
+        /* Botón táctil de CHUTAR: solo visible cerca del balón en las pistas */
         #oo-fut-touch {
           display: none;
           position: absolute;
-          left: calc(182px + var(--sl, 0px));
-          bottom: calc(30px + var(--sb, 0px));
-          z-index: 4;
+          left: calc(180px + var(--sl, 0px));
+          bottom: calc(28px + var(--sb, 0px));
+          z-index: 6;
           gap: 8px;
           align-items: center;
         }
         body[data-est="juego"] #oo-fut-touch.show { display: flex; }
         .oo-kick-pad {
           width: 66px; height: 66px; border-radius: 50%;
-          background: rgba(95, 125, 52, 0.88);
+          background: rgba(95, 125, 52, 0.9);
           border: 2px solid var(--hueso, #f7efdf);
           color: var(--hueso, #f7efdf);
           font: 400 18px/1 "Passion One", Impact, sans-serif;
-          letter-spacing: .5px;
+          pointer-events: auto;
           touch-action: manipulation;
-          box-shadow: 0 3px 10px #0007;
         }
-        .oo-kick-pad.sec {
-          width: 48px; height: 48px;
-          background: rgba(27, 23, 21, 0.78);
-          font-size: 14px;
-        }
-        .oo-kick-pad:active { transform: scale(.93); }
+        .oo-kick-pad.sec { width: 46px; height: 46px; background: rgba(27, 23, 21, 0.82); font-size: 13px; }
+        .oo-kick-pad:active { transform: scale(.92); }
 
-        /* Toasts discretos estilo cartel */
         #oo-toasts {
-          position: absolute;
-          left: 50%;
-          bottom: calc(74px + var(--sb, 0px));
-          transform: translateX(-50%);
-          z-index: 6;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 5px;
-          pointer-events: none;
-          max-width: min(440px, 84%);
+          position: absolute; left: 50%; bottom: calc(78px + var(--sb, 0px));
+          transform: translateX(-50%); z-index: 7;
+          display: flex; flex-direction: column; align-items: center; gap: 5px;
+          pointer-events: none; max-width: min(440px, 84%);
         }
         .oo-toast {
-          background: rgba(27, 23, 21, 0.92);
-          color: var(--hueso, #f7efdf);
+          background: rgba(27, 23, 21, 0.92); color: var(--hueso, #f7efdf);
           border-left: 4px solid var(--sol, #ffc247);
-          padding: 6px 12px;
-          font-size: 15px;
-          font-weight: 700;
-          text-align: center;
-          box-shadow: 0 3px 10px #0008;
+          padding: 6px 12px; font-size: 15px; font-weight: 700; text-align: center;
         }
         .oo-toast.ok { border-left-color: var(--oliva, #5f7d34); }
         .oo-toast.err { border-left-color: var(--pim, #dd3b26); }
 
-        /* Modal estilo .capa nativo (100% responsive en móvil apaisado) */
+        /* Modal estilo .capa nativo (barra o tragaperras) */
         #oo-modal {
-          display: none;
-          position: absolute;
-          inset: 0;
-          z-index: 7;
-          background: rgba(27, 23, 21, 0.94);
-          color: var(--hueso, #f7efdf);
+          display: none; position: absolute; inset: 0; z-index: 9;
+          background: rgba(27, 23, 21, 0.94); color: var(--hueso, #f7efdf);
           padding: calc(12px + var(--sa, 0px)) calc(18px + var(--sr, 0px)) calc(14px + var(--sb, 0px)) calc(18px + var(--sl, 0px));
-          overflow-y: auto;
-          touch-action: pan-y;
+          overflow-y: auto; touch-action: pan-y; pointer-events: auto;
         }
         #oo-modal.open { display: block; }
         .oo-head {
           display: flex; justify-content: space-between; align-items: center;
-          gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
-          border-bottom: 2px solid #fff2; padding-bottom: 8px;
+          gap: 10px; margin-bottom: 12px; border-bottom: 2px solid #fff2; padding-bottom: 8px;
         }
         .oo-head h2 {
-          font: 400 clamp(30px, 5vw, 44px)/.88 "Passion One", Impact, sans-serif;
-          color: var(--hueso, #f7efdf);
-          text-shadow: 0 2px 0 var(--pim2, #9c2214);
+          font: 400 clamp(28px, 5vw, 44px)/.88 "Passion One", Impact, sans-serif;
+          color: var(--hueso, #f7efdf); text-shadow: 0 2px 0 var(--pim2, #9c2214);
         }
-        .oo-head-r { display: flex; align-items: center; gap: 10px; }
-        .oo-saldo {
-          font: 400 28px/1 "Passion One", Impact, sans-serif;
-          color: #d5ecab;
-        }
-        .oo-tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
-        .oo-tab {
-          min-height: 40px; padding: 0 14px;
-          background: #fff2; color: var(--hueso, #f7efdf);
-          font-weight: 700; font-size: 15px; touch-action: manipulation;
-        }
-        .oo-tab.active { background: var(--hueso, #f7efdf); color: var(--tinta, #1b1715); }
-
+        .oo-saldo { font: 400 28px/1 "Passion One", Impact, sans-serif; color: #d5ecab; }
         .oo-btn {
           min-height: 44px; padding: 0 16px;
           background: var(--pim, #dd3b26); color: var(--hueso, #f7efdf);
           font: 400 24px/1 "Passion One", Impact, sans-serif;
-          letter-spacing: .4px; touch-action: manipulation;
+          pointer-events: auto; touch-action: manipulation;
         }
         .oo-btn:active { background: var(--pim2, #9c2214); }
         .oo-btn:disabled { opacity: .45; }
         .oo-btn.oliva { background: var(--oliva, #5f7d34); }
-        .oo-btn.sol { background: var(--sol, #ffc247); color: var(--tinta, #1b1715); }
-        .oo-btn.sec {
-          background: #fff2; font: 700 15px/1 "Barlow Semi Condensed", sans-serif;
-        }
+        .oo-btn.sec { background: #fff2; font: 700 15px/1 "Barlow Semi Condensed", sans-serif; }
         .oo-btn.sec.on { background: var(--hueso, #f7efdf); color: var(--tinta, #1b1715); }
 
-        .oo-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-          gap: 8px;
-        }
+        .oo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
         .oo-card {
-          background: #ffffff14;
-          border-left: 3px solid var(--sol, #ffc247);
-          padding: 10px 12px;
-          display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+          background: #ffffff14; border-left: 3px solid var(--sol, #ffc247);
+          padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
         }
-        .oo-card.cura { border-left-color: var(--oliva, #5f7d34); }
-        .oo-card-t { font-size: 17px; font-weight: 700; }
-        .oo-card-d { font-size: 13px; opacity: .85; line-height: 1.25; }
-        .oo-meter-wrap {
-          background: #ffffff12; padding: 8px 12px; margin-bottom: 10px;
-          display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
-        }
-        .oo-bar { flex: 1 1 160px; height: 10px; background: #0008; }
-        .oo-bar b { display: block; height: 100%; background: var(--sol, #ffc247); transition: width .2s; }
+        .oo-card-t { font-size: 18px; font-weight: 700; }
 
-        /* Tragaperras apaisada 2 columnas (cabe entera en móvil sin scroll) */
-        .oo-slot-layout {
-          display: grid;
-          grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-          gap: 14px;
-          align-items: stretch;
-        }
-        @media (max-width: 580px) {
-          .oo-slot-layout { grid-template-columns: 1fr; }
-        }
+        .oo-slot-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 14px; }
+        @media (max-width: 580px) { .oo-slot-layout { grid-template-columns: 1fr; } }
         .oo-slot-box {
           background: linear-gradient(180deg, #4a1510, #1b1715);
-          border: 3px solid var(--sol, #ffc247);
-          padding: 14px;
+          border: 3px solid var(--sol, #ffc247); padding: 14px; text-align: center;
           display: flex; flex-direction: column; justify-content: space-between;
-          text-align: center;
         }
-        .oo-slot-jack {
-          font: 400 22px/1 "Passion One", Impact, sans-serif;
-          color: var(--sol, #ffc247);
-          letter-spacing: .6px;
-        }
+        .oo-slot-jack { font: 400 22px/1 "Passion One", Impact, sans-serif; color: var(--sol, #ffc247); }
         .oo-reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
         .oo-reel {
-          aspect-ratio: 1 / 1; max-height: 92px;
-          background: var(--hueso, #f7efdf);
-          border: 3px solid var(--tinta, #1b1715);
-          box-shadow: inset 0 0 12px #0005;
-          display: grid; place-items: center;
-          font-size: clamp(32px, 6vw, 46px);
+          aspect-ratio: 1 / 1; max-height: 88px;
+          background: var(--hueso, #f7efdf); border: 3px solid var(--tinta, #1b1715);
+          display: grid; place-items: center; font-size: clamp(32px, 6vw, 46px);
         }
-        .oo-slot-msg { font-size: 16px; font-weight: 700; min-height: 22px; color: var(--hueso, #f7efdf); }
-        .oo-slot-ctrl {
-          background: #ffffff12; padding: 14px;
-          display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-        }
+        .oo-slot-ctrl { background: #ffffff12; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .oo-bets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
         .oo-bets button { min-height: 40px; padding: 0; font-size: 14px; }
-        .bajo .oo-head { margin-bottom: 6px; padding-bottom: 5px; }
-        .bajo .oo-tabs { margin-bottom: 8px; }
-        .bajo .oo-reel { max-height: 68px; }
+        .bajo .oo-reel { max-height: 66px; }
       `;
       document.head.appendChild(s);
     },
 
     crearDOM() {
       const root = Bridge.getRootUI();
-      const dock = this.ensureSharedDock();
 
       this.elDrunkFX = document.createElement('div');
       this.elDrunkFX.id = 'oo-drunk-fx';
@@ -1727,23 +1508,11 @@
       this.elBlackout.id = 'oo-blackout';
       root.appendChild(this.elBlackout);
 
-      this.elDockBtn = document.createElement('button');
-      this.elDockBtn.className = 'osl-chip ocio';
-      this.elDockBtn.onclick = () => this.toggleModal();
-      dock.appendChild(this.elDockBtn);
-
       this.elPrompt = document.createElement('button');
       this.elPrompt.id = 'oo-prompt';
-      this.elPrompt.onclick = () => {
-        if (this.ctx.slot) {
-          Tragaperras.maquinaActiva = this.ctx.slot;
-          this.tab = 'tragaperras';
-          this.toggleModal(true);
-        } else if (this.ctx.barra) {
-          this.tab = 'bares';
-          this.toggleModal(true);
-        }
-      };
+      bindTap(this.elPrompt, () => {
+        if (this.accionActual && this.accionActual.fn) this.accionActual.fn();
+      });
       root.appendChild(this.elPrompt);
 
       this.elFutBar = document.createElement('div');
@@ -1756,11 +1525,11 @@
         <button class="oo-kick-pad" id="oo-touch-kick">CHUTAR</button>
         <button class="oo-kick-pad sec" id="oo-touch-reset">SAQUE</button>
       `;
-      this.elFutTouch.querySelector('#oo-touch-kick').onclick = () => Pachanga.chutar();
-      this.elFutTouch.querySelector('#oo-touch-reset').onclick = () => {
+      bindTap(this.elFutTouch.querySelector('#oo-touch-kick'), () => Pachanga.chutar());
+      bindTap(this.elFutTouch.querySelector('#oo-touch-reset'), () => {
         Pachanga.resetBalon();
         UI.toast('Balón al centro', 'info');
-      };
+      });
       root.appendChild(this.elFutTouch);
 
       this.elToasts = document.createElement('div');
@@ -1778,60 +1547,47 @@
       el.className = `oo-toast ${tipo}`;
       el.textContent = texto;
       this.elToasts.appendChild(el);
-      setTimeout(() => el.remove(), 3600);
+      setTimeout(() => el.remove(), 3400);
     },
 
-    actualizarDock() {
-      if (!this.elDockBtn) return;
-      const alc = Math.round(state.alcohol);
-      const res = Math.round(state.resaca);
-      const extra =
-        alc >= 10
-          ? `<span class="tag-alc ${alc >= 75 ? 'alto' : ''}">🍺${alc}%</span>`
-          : res >= 10
-          ? `<span class="tag-alc">🤕${res}%</span>`
-          : '';
-      this.elDockBtn.innerHTML = `<span class="car-sm">OCIO</span>${extra}`;
-    },
-
-    actualizarContextoInterior(ctx) {
-      this.ctx = ctx;
+    setPrompt(accion) {
+      this.accionActual = accion;
       if (!this.elPrompt) return;
-
-      const tecla = Bridge.isTactil() ? 'Toca:' : '[E]';
-      if (ctx.slot) {
-        this.elPrompt.textContent = `🎰 ${tecla} ${ctx.slot.etiqueta}`;
-        this.elPrompt.classList.add('show');
-      } else if (ctx.barra && ctx.interior) {
-        this.elPrompt.textContent = `${ctx.interior.icono} ${tecla} Pedir en ${ctx.interior.nombre}`;
-        this.elPrompt.classList.add('show');
-      } else {
+      if (!accion || this.modalModo) {
         this.elPrompt.classList.remove('show');
+        return;
       }
+      const pref = Bridge.isTactil() ? '' : '[E] ';
+      const txt = `${pref}${accion.texto}`;
+      if (this.elPrompt.textContent !== txt) this.elPrompt.textContent = txt;
+      this.elPrompt.classList.add('show');
     },
 
-    actualizarHUDFutbol(visible) {
-      if (!this.elFutBar || !this.elFutTouch) return;
-      this.elFutBar.classList.toggle('show', visible);
-      this.elFutTouch.classList.toggle('show', visible);
-      if (!visible) return;
-
+    actualizarFutbol(enPartido, mostrarChutar) {
+      if (this.elFutTouch) this.elFutTouch.classList.toggle('show', mostrarChutar);
+      if (!this.elFutBar) return;
+      this.elFutBar.classList.toggle('show', enPartido);
+      if (!enPartido) return;
       const mins = Math.floor(Pachanga.tiempoRestante / 60);
       const segs = Math.floor(Pachanga.tiempoRestante % 60).toString().padStart(2, '0');
-      const key = `${Pachanga.golesOropesa}-${Pachanga.golesRival}-${Pachanga.modoPartido}-${mins}:${segs}`;
+      const key = `${Pachanga.golesOropesa}-${Pachanga.golesRival}-${mins}:${segs}`;
       if (this._lastFutKey === key) return;
       this._lastFutKey = key;
+      this.elFutBar.innerHTML = `<span class="oo-fut-sc">OROPESA ${Pachanga.golesOropesa} - ${Pachanga.golesRival} RIVAL</span><b>${mins}:${segs}</b>`;
+    },
 
-      this.elFutBar.innerHTML = `
-        <span class="oo-fut-sc">OROPESA ${Pachanga.golesOropesa} - ${Pachanga.golesRival} RIVAL</span>
-        ${
-          Pachanga.modoPartido
-            ? `<b>${mins}:${segs}</b>`
-            : `<button class="oo-fut-btn" id="oo-fb-go">PARTIDO (+${PISTA_FUTBOL.premioVictoria}€)</button>`
-        }
-      `;
-      const btn = this.elFutBar.querySelector('#oo-fb-go');
-      if (btn) btn.onclick = () => Pachanga.iniciarPartido();
+    abrirModal(modo, meta = null) {
+      this.modalModo = modo;
+      this.modalMeta = meta;
+      this.elPrompt.classList.remove('show');
+      this.elModal.classList.add('open');
+      this.renderModal();
+    },
+
+    cerrarModal() {
+      this.modalModo = null;
+      this.modalMeta = null;
+      if (this.elModal) this.elModal.classList.remove('open');
     },
 
     actualizarRodillosDOM() {
@@ -1841,222 +1597,81 @@
       }
     },
 
-    toggleModal(force = null) {
-      const open = force !== null ? force : !this.elModal.classList.contains('open');
-      this.elModal.classList.toggle('open', open);
-      if (open) this.renderModal();
-    },
-
     renderModal() {
-      if (!this.elModal || !this.elModal.classList.contains('open')) return;
-
+      if (!this.elModal || !this.modalModo) return;
       const saldo = Bridge.getSaldoMostrable();
-      const interior = this.ctx.interior;
-      const nombreLocal = interior ? interior.nombre : 'Barra de Oropesa';
-      let body = '';
 
-      if (this.tab === 'bares') {
-        const alc = Math.round(state.alcohol);
-        const res = Math.round(state.resaca);
-        body = `
-          <div class="oo-meter-wrap">
-            <span>🍺 Alcohol: <b style="color:${alc >= 75 ? '#ff6b50' : 'var(--sol)'}">${alc}%</b></span>
-            <div class="oo-bar"><b style="width:${alc}%;background:${alc >= 75 ? 'var(--pim)' : 'var(--sol)'}"></b></div>
-            <span>🤕 Resaca: <b>${res}%</b></span>
-            <span>😵 Desmayos: <b>${state.desmayosTotales}</b></span>
+      if (this.modalModo === 'barra') {
+        const loc = this.modalMeta;
+        this.elModal.innerHTML = `
+          <div class="oo-head">
+            <h2>${loc ? loc.nombre.toUpperCase() : 'BARRA'}</h2>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="oo-saldo">${Math.floor(saldo).toLocaleString('es-ES')} €</span>
+              <button class="oo-btn" id="oo-close">SALIR</button>
+            </div>
           </div>
-
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-            ${LOCALES_INTERIORES.map(
-              (l) => `
-                <button class="oo-btn sec ${interior && interior.id === l.id ? 'on' : ''} oo-go-bar" data-id="${l.id}">
-                  ${l.icono} Entrar a ${l.nombre}
-                </button>
-              `
-            ).join('')}
-          </div>
-
           <div class="oo-grid">
             ${BEBIDAS.map(
               (b) => `
-                <div class="oo-card ${b.curaResaca > 0 ? 'cura' : ''}">
-                  <div>
-                    <div class="oo-card-t">${b.icono} ${b.nombre}</div>
-                    <div class="oo-card-d">${b.texto}</div>
-                    <div class="oo-card-d" style="color:var(--sol);margin-top:4px;">
-                      ${b.alcohol > 0 ? `+${b.alcohol}% alcohol` : `${b.alcohol}% alcohol`}
-                      ${b.curaResaca > 0 ? ` · -${b.curaResaca}% resaca` : ''}
-                    </div>
-                  </div>
-                  <button class="oo-btn ${b.curaResaca > 0 ? 'oliva' : ''}" data-drink="${b.id}">
-                    PEDIR · ${b.precio} €
-                  </button>
-                </div>
-              `
+              <div class="oo-card">
+                <div class="oo-card-t">${b.icono} ${b.nombre}</div>
+                <button class="oo-btn ${b.curaResaca > 0 ? 'oliva' : ''}" data-drink="${b.id}">PEDIR · ${b.precio} €</button>
+              </div>
+            `
             ).join('')}
           </div>
         `;
-      } else if (this.tab === 'tragaperras') {
+        bindTap(this.elModal.querySelector('#oo-close'), () => this.cerrarModal());
+        this.elModal.querySelectorAll('[data-drink]').forEach((btn) => {
+          bindTap(btn, () => Borrachera.beberDesdeBarra(btn.dataset.drink));
+        });
+      } else if (this.modalModo === 'tragaperras') {
         const apuestas = [10, 25, 50, 100, 250];
-        if (!interior) {
-          // Las tragaperras están dentro de los bares
-          body = `
-            <div class="oo-card" style="max-width:640px;">
-              <div class="oo-card-t">🎰 Las tragaperras están dentro de los bares</div>
-              <div class="oo-card-d" style="font-size:15px;">
-                Hemos instalado las máquinas en el interior de <b>El Medievo</b>, <b>El Cuchi-Trill</b> (2 máquinas VIP) y <b>Peña El Jaleo</b>, pegadas a la pared derecha.
-                Entra a cualquiera de los locales y acércate a la máquina para jugar.
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                ${LOCALES_INTERIORES.map(
-                  (l) => `
-                    <button class="oo-btn sol oo-go-slot" data-id="${l.id}">
-                      ${l.icono} IR A ${l.nombre.toUpperCase()}
-                    </button>
-                  `
-                ).join('')}
-              </div>
-            </div>
-          `;
-        } else {
-          const nomMaq = Tragaperras.maquinaActiva
-            ? Tragaperras.maquinaActiva.etiqueta
-            : `Tragaperras · ${interior.nombre}`;
-          body = `
-            <div class="oo-slot-layout">
-              <div class="oo-slot-box">
-                <div class="oo-slot-jack">🏆 BOTE (🥓🥓🥓): ${state.boteTragaperras.toLocaleString('es-ES')} €</div>
-                <div style="font-size:13px;opacity:.8;margin-top:2px;">${interior.icono} ${nomMaq}</div>
-                <div class="oo-reels">
-                  <div class="oo-reel" id="oo-reel-0">${Tragaperras.rodillos[0].icono}</div>
-                  <div class="oo-reel" id="oo-reel-1">${Tragaperras.rodillos[1].icono}</div>
-                  <div class="oo-reel" id="oo-reel-2">${Tragaperras.rodillos[2].icono}</div>
-                </div>
-                <div class="oo-slot-msg">${Tragaperras.ultimoMensaje}</div>
-              </div>
-
-              <div class="oo-slot-ctrl">
-                <div>
-                  <div style="font-size:13px;opacity:.85;margin-bottom:6px;">APUESTA POR TIRADA</div>
-                  <div class="oo-bets">
-                    ${apuestas
-                      .map(
-                        (ap) => `
-                        <button class="oo-btn sec ${state.apuestaSlot === ap ? 'on' : ''} oo-bet" data-ap="${ap}">
-                          ${ap}€
-                        </button>
-                      `
-                      )
-                      .join('')}
-                  </div>
-                </div>
-                <button class="oo-btn oliva" id="oo-spin" style="min-height:54px;font-size:30px;" ${
-                  Tragaperras.girando ? 'disabled' : ''
-                }>
-                  🎰 TIRAR (${state.apuestaSlot} €)
-                </button>
-                <div style="font-size:13px;opacity:.85;line-height:1.3;">
-                  Tríos: 🥓 Bote/x25 · 👑 x14 · 🍺 x7 · 🎩 x5 · 💈 x4 · 🍋 x3<br>
-                  Parejas también pagan · Ganado total: <b style="color:#d5ecab">${state.slotGanadoTotal.toLocaleString('es-ES')} €</b>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-      } else {
-        body = `
-          <div class="oo-card" style="margin-bottom:10px;border-left-color:var(--oliva);">
-            <div class="oo-card-t">⚽ Pistas de Fútbol Sala (917, -421)</div>
-            <div class="oo-card-d" style="font-size:15px;">
-              Conduce el balón acercándote y chuta con el botón táctil <b>CHUTAR</b> (o tecla <b>F</b> en PC).
-              Partido oficial de 2 minutos (o 5 goles) contra portero rival: <b>+${PISTA_FUTBOL.premioVictoria.toLocaleString('es-ES')} €</b> al ganar.
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-              <button class="oo-btn oliva" id="oo-fut-start">EMPEZAR PARTIDO</button>
-              <button class="oo-btn sol" id="oo-fut-tp">IR A LAS PISTAS</button>
-              <button class="oo-btn sec" id="oo-fut-reset">Resetear balón</button>
+        const titulo = Tragaperras.maquinaActiva ? Tragaperras.maquinaActiva.etiqueta : 'TRAGAPERRAS';
+        this.elModal.innerHTML = `
+          <div class="oo-head">
+            <h2>${titulo.toUpperCase()}</h2>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="oo-saldo">${Math.floor(saldo).toLocaleString('es-ES')} €</span>
+              <button class="oo-btn" id="oo-close">SALIR</button>
             </div>
           </div>
-          <div class="oo-grid">
-            <div class="oo-card"><div class="oo-card-d">Pachangas ganadas</div><div class="oo-saldo">${state.pachangasGanadas}</div></div>
-            <div class="oo-card"><div class="oo-card-d">Goles marcados</div><div class="oo-saldo" style="color:var(--sol)">${state.golesTotales}</div></div>
+          <div class="oo-slot-layout">
+            <div class="oo-slot-box">
+              <div class="oo-slot-jack">BOTE (🥓🥓🥓): ${state.boteTragaperras.toLocaleString('es-ES')} €</div>
+              <div class="oo-reels">
+                <div class="oo-reel" id="oo-reel-0">${Tragaperras.rodillos[0].icono}</div>
+                <div class="oo-reel" id="oo-reel-1">${Tragaperras.rodillos[1].icono}</div>
+                <div class="oo-reel" id="oo-reel-2">${Tragaperras.rodillos[2].icono}</div>
+              </div>
+              <div style="font-size:16px;font-weight:700;min-height:22px;">${Tragaperras.ultimoMensaje}</div>
+            </div>
+            <div class="oo-slot-ctrl">
+              <div>
+                <div style="font-size:13px;opacity:.85;margin-bottom:6px;">APUESTA</div>
+                <div class="oo-bets">
+                  ${apuestas.map((ap) => `<button class="oo-btn sec ${state.apuestaSlot === ap ? 'on' : ''}" data-ap="${ap}">${ap}€</button>`).join('')}
+                </div>
+              </div>
+              <button class="oo-btn oliva" id="oo-spin" style="min-height:54px;font-size:30px;" ${Tragaperras.girando ? 'disabled' : ''}>
+                TIRAR (${state.apuestaSlot} €)
+              </button>
+              <div style="font-size:13px;opacity:.85;">Tríos: 🥓 Bote/x25 · 👑 x14 · 🍺 x7 · 🎩 x5 · 💈 x4 · 🍋 x3 (parejas pagan)</div>
+            </div>
           </div>
         `;
+        bindTap(this.elModal.querySelector('#oo-close'), () => this.cerrarModal());
+        this.elModal.querySelectorAll('[data-ap]').forEach((btn) => {
+          bindTap(btn, () => Tragaperras.setApuesta(Number(btn.dataset.ap)));
+        });
+        bindTap(this.elModal.querySelector('#oo-spin'), () => Tragaperras.girar());
       }
-
-      this.elModal.innerHTML = `
-        <div class="oo-head">
-          <h2>OCIO DE OROPESA</h2>
-          <div class="oo-head-r">
-            <span class="oo-saldo">${Math.floor(saldo).toLocaleString('es-ES')} €</span>
-            <button class="oo-btn" id="oo-close">SALIR</button>
-          </div>
-        </div>
-        <div class="oo-tabs">
-          <button class="oo-tab ${this.tab === 'bares' ? 'active' : ''}" data-tab="bares">🍺 Bares & Copas</button>
-          <button class="oo-tab ${this.tab === 'tragaperras' ? 'active' : ''}" data-tab="tragaperras">🎰 Tragaperras</button>
-          <button class="oo-tab ${this.tab === 'pachanga' ? 'active' : ''}" data-tab="pachanga">⚽ Pachanga</button>
-        </div>
-        <div>${body}</div>
-      `;
-
-      this.elModal.querySelector('#oo-close').onclick = () => this.toggleModal(false);
-      this.elModal.querySelectorAll('.oo-tab').forEach((b) => {
-        b.onclick = () => {
-          this.tab = b.dataset.tab;
-          this.renderModal();
-        };
-      });
-
-      this.elModal.querySelectorAll('[data-drink]').forEach((b) => {
-        b.onclick = () => Borrachera.beber(b.dataset.drink, nombreLocal);
-      });
-
-      this.elModal.querySelectorAll('.oo-go-bar').forEach((b) => {
-        b.onclick = () => {
-          const loc = LOCALES_INTERIORES.find((x) => x.id === b.dataset.id);
-          if (loc) {
-            Bridge.entrarEnLocal(loc);
-            UI.toast(`Dentro de ${loc.nombre}`, 'info');
-            this.toggleModal(false);
-          }
-        };
-      });
-
-      this.elModal.querySelectorAll('.oo-go-slot').forEach((b) => {
-        b.onclick = () => {
-          const loc = LOCALES_INTERIORES.find((x) => x.id === b.dataset.id);
-          if (loc) {
-            Bridge.entrarEnLocal(loc);
-            const s = loc.tragaperras[0];
-            if (s) {
-              // Coloca al jugador justo delante de la tragaperras dentro del bar
-              Bridge.teletransportarJugador(s.x - 1.5, 0.5, s.z);
-              Tragaperras.maquinaActiva = s;
-            }
-            UI.toast(`Frente a la tragaperras de ${loc.nombre}`, 'info');
-            this.toggleModal(false);
-          }
-        };
-      });
-
-      this.elModal.querySelectorAll('.oo-bet').forEach((b) => {
-        b.onclick = () => Tragaperras.setApuesta(Number(b.dataset.ap));
-      });
-      const spin = this.elModal.querySelector('#oo-spin');
-      if (spin) spin.onclick = () => Tragaperras.girar();
-
-      const fs = this.elModal.querySelector('#oo-fut-start');
-      if (fs) fs.onclick = () => Pachanga.iniciarPartido();
-      const ft = this.elModal.querySelector('#oo-fut-tp');
-      if (ft) ft.onclick = () => Pachanga.irAPistas();
-      const fr = this.elModal.querySelector('#oo-fut-reset');
-      if (fr) fr.onclick = () => { Pachanga.resetBalon(); UI.toast('Balón al centro', 'info'); };
     },
   };
 
   // ==========================================================================
-  // 10. BUCLE Y API PÚBLICA
+  // 9. BUCLE PRINCIPAL
   // ==========================================================================
   let lastT = performance.now();
 
@@ -2064,12 +1679,39 @@
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
+    const tSec = now * 0.001;
 
     Interiores3D.ensure();
-    Interiores3D.animar(now * 0.001);
-    Borrachera.tick(dt, now * 0.001);
-    Pachanga.tick(dt);
-    UI.actualizarContextoInterior(Interiores3D.detectarContexto());
+    Interiores3D.animar(tSec);
+    Borrachera.tick(dt, tSec);
+    const futCtx = Pachanga.tick(dt, tSec);
+
+    if (Bridge.enJuego()) {
+      const intCtx = Interiores3D.detectarContexto();
+      if (intCtx.slot) {
+        UI.setPrompt({
+          texto: `🎰 Jugar (${intCtx.slot.etiqueta})`,
+          fn: () => {
+            Tragaperras.maquinaActiva = intCtx.slot;
+            UI.abrirModal('tragaperras', intCtx.interior);
+          },
+        });
+      } else if (intCtx.barra && intCtx.interior) {
+        UI.setPrompt({
+          texto: `${intCtx.interior.icono} Pedir en ${intCtx.interior.nombre}`,
+          fn: () => UI.abrirModal('barra', intCtx.interior),
+        });
+      } else if (futCtx.cercaOrganizador) {
+        UI.setPrompt({
+          texto: `⚽ Jugar pachanga (+${PISTA_FUTBOL.premioVictoria} €)`,
+          fn: () => Pachanga.iniciarPartido(),
+        });
+      } else {
+        UI.setPrompt(null);
+      }
+    } else {
+      UI.setPrompt(null);
+    }
 
     requestAnimationFrame(loop);
   }
@@ -2079,31 +1721,15 @@
     requestAnimationFrame(loop);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', arrancar);
-  } else {
-    arrancar();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
+  else arrancar();
 
   window.OcioOropesa = {
-    abrirMenu: (tab = 'bares') => { UI.tab = tab; UI.toggleModal(true); },
-    beber: (id) => Borrachera.beber(id),
-    forzarDesmayo: () => Borrachera.dispararDesmayo('la fiesta'),
-    irATragaperras: (localId = 'medievo') => {
-      const loc = LOCALES_INTERIORES.find((l) => l.id === localId) || LOCALES_INTERIORES[0];
-      Bridge.entrarEnLocal(loc);
-      const s = loc.tragaperras[0];
-      if (s) Bridge.teletransportarJugador(s.x - 1.5, 0.5, s.z);
-    },
+    sumarAlcohol: (n = 25) => Borrachera.sumarAlcoholInterno(n),
     iniciarPachanga: () => Pachanga.iniciarPartido(),
-    irAPistas: () => Pachanga.irAPistas(),
     chutar: () => Pachanga.chutar(),
     aplicarEstadoRemoto: (data) => Pachanga.aplicarEstadoRemoto(data),
-    getEstado: () => ({ ...state }),
-    LOCALES_INTERIORES,
-    BEBIDAS,
-    PISTA_FUTBOL,
   };
 
-  console.info('[OcioOropesa v2.0] Cargado con tragaperras en interiores y HUD nativo móvil/PC.');
+  console.info('[OcioOropesa v3.0] Activo: borrachera silenciosa, tragaperras en interiores y pachanga en pistas.');
 })();
