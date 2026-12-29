@@ -86,9 +86,12 @@ const GENTE = (() => {
     g.ap += ((o.apunta ? 1 : 0)-g.ap)*(1-Math.exp(-dt*16)); g.gol = Math.max(0, g.gol-dt*8); if (o.dispara) g.gol = 1; g.puno = Math.max(0, (g.puno || 0)-dt*3.4); if (o.pega) { g.puno = 1; g.cual = !g.cual; }
     if (o.rueda) { const q = Math.min(1, k*2); B[0].position.y = .93; va(B[H.tor], .95, 0, 0, q); va(B[H.cab], .6, 0, 0, q); for (const [m, p] of [[H.muD, H.piD],[H.muI, H.piI]]) { va(B[m], -1.75, 0, 0, q); va(B[p], 2.2, 0, 0, q); } va(B[H.brD], -1.2, 0, .1, q); va(B[H.anD], -1.1, 0, 0, q); va(B[H.brI], -1.2, 0, -.1, q); va(B[H.anI], -1.1, 0, 0, q); return; }
     if (o.sentado) { B[0].position.y = .93; va(B[H.tor], -.1, 0, 0, k); va(B[H.cab], .1, 0, 0, k); for (const [m, p] of [[H.muD, H.piD],[H.muI, H.piI]]) { va(B[m], -1.5, 0, 0, k); va(B[p], 1.3, 0, 0, k); } va(B[H.brD], -1.1, 0, .1, k); va(B[H.anD], -.5, 0, 0, k); va(B[H.brI], -1.1, 0, -.1, k); va(B[H.anI], -.5, 0, 0, k); return; }
-    const am = quieto ? 0 : .34+A*.62; B[0].position.y = .93-(quieto ? 0 : Math.abs(s)*.045*A+corre*.03)+(quieto ? Math.sin(g.fase)*.004 : 0);
-    va(B[H.muD], -s*am-corre*.12, 0, 0, k); va(B[H.muI], s*am-corre*.12, 0, 0, k); va(B[H.piD], quieto ? .02 : Math.max(0, c)*am*1.5+.08+corre*.25, 0, 0, k); va(B[H.piI], quieto ? .02 : Math.max(0, -c)*am*1.5+.08+corre*.25, 0, 0, k);
-    const pit = o.pit || 0; va(B[H.tor], .03+corre*.2-(o.apunta ? pit*.25 : 0), (quieto ? 0 : s*.09)+(g.puno > 0 ? (g.cual ? .5 : -.5)*Math.sin(g.puno*PI) : 0), 0, k); va(B[H.cab], -corre*.14-(o.apunta ? pit*.4 : 0), 0, 0, k);
+    // agachado (ag), en el aire (sa), patada (pat) y encajando un golpe (toc)
+    const ag = g.ag = (g.ag || 0)+((o.agach ? 1 : 0)-(g.ag || 0))*(1-Math.exp(-dt*11)), sa = g.sa = (g.sa || 0)+((o.aire ? 1 : 0)-(g.sa || 0))*(1-Math.exp(-dt*16)); g.pat = Math.max(0, (g.pat || 0)-dt*2.5); g.toc = Math.max(0, (g.toc || 0)-dt*4); if (o.toca && !g.tocA) g.toc = 1; g.tocA = !!o.toca;
+    const am = quieto ? 0 : .34+A*.62; B[0].position.y = .93-ag*.34-(quieto ? 0 : Math.abs(s)*.045*A+corre*.03)+(quieto ? Math.sin(g.fase)*.004 : 0);
+    if (g.pat > .02) { const q = Math.sin(Math.min(1, g.pat*1.15)*PI); va(B[H.muD], -1.75*q, 0, 0, k*1.6); va(B[H.piD], .9*(1-q), 0, 0, k*1.6); va(B[H.muI], .22, 0, 0, k); va(B[H.piI], .3, 0, 0, k); va(B[H.tor], -.42*q, .25*q, 0, k); va(B[H.cab], .25*q, 0, 0, k); va(B[H.brD], -.5, 0, -.8*q, k); va(B[H.anD], -1.3, 0, 0, k); va(B[H.brI], -1, 0, .5*q, k); va(B[H.anI], -1.6, 0, 0, k); return; }
+    const nsa = 1-sa; va(B[H.muD], (-s*am-corre*.12)*nsa-ag*1.3-sa*1.15, 0, 0, k); va(B[H.muI], (s*am-corre*.12)*nsa-ag*1.02-sa*.25, 0, 0, k); va(B[H.piD], (quieto ? .02 : Math.max(0, c)*am*1.5+.08+corre*.25)*nsa+ag*1.78+sa*1.35, 0, 0, k); va(B[H.piI], (quieto ? .02 : Math.max(0, -c)*am*1.5+.08+corre*.25)*nsa+ag*1.72+sa*.75, 0, 0, k);
+    const pit = o.pit || 0; va(B[H.tor], .03+corre*.2+ag*.3-g.toc*.5-(o.apunta ? pit*.25 : 0), (quieto ? 0 : s*.09)+(g.puno > 0 ? (g.cual ? .5 : -.5)*Math.sin(g.puno*PI) : 0), 0, k); va(B[H.cab], -corre*.14-ag*.2-g.toc*.25-(o.apunta ? pit*.4 : 0), 0, 0, k);
     if (o.manos) { va(B[H.brD], -2.9, 0, -.35, k); va(B[H.anD], -.35, 0, 0, k); va(B[H.brI], -2.9, 0, .35, k); va(B[H.anI], -.35, 0, 0, k); return; }
     // brazos: balanceo al andar, mezclado con la postura de apuntar
     const w = g.ap, co = 1-w, bal = quieto ? .02 : .3+A*.4, codo = .16+corre*1.1, ba = o.larga && g.arma ? 1 : 0, r = g.gol*.12;
@@ -96,6 +99,8 @@ const GENTE = (() => {
     if (g.arma && !w) { if (ba) { dx = -.45; dc = -.95; ix = -.75; ic = -.8; iy = -.55; dy = .3; } else { dx = -.05+s*.1; dc = -.25; } }
     if (w) { dx += w*(-PI/2-pit+.12+r*1.6); dc += w*(-.12-r); dy += w*(ba ? .24 : .16); if (ba) { ix += w*(-PI/2-pit+.3+r); ic += w*(-.2); iy += w*-.5; } else { ix += w*(-PI/2-pit+.2+r); ic += w*-.22; iy += w*-.42; } }
     if (g.puno > 0) { const q = Math.sin(Math.min(1, g.puno)*PI); if (g.cual) { dx = -.7-q*.9; dc = -1.7+q*1.6; ix = -.8; ic = -1.7; } else { ix = -.7-q*.9; ic = -1.7+q*1.6; dx = -.8; dc = -1.7; } }
+    if (o.guardia && !(g.puno > .1)) { dx = -1.25; dc = -2.05; dy = .35; ix = -1.35; ic = -2; iy = -.35; }
+    if (sa > .2 && !w) { dx = -.7*sa; ix = -.9*sa; dz = -.55*sa; iz = .55*sa; }
     const kb = 1-Math.exp(-dt*22); va(B[H.brD], dx, dy, dz, kb); va(B[H.anD], dc, 0, 0, kb); va(B[H.brI], ix, iy, iz, kb); va(B[H.anI], ic, 0, 0, kb); }
 
   /* ---- coches: carrocería por un lado y ruedas por otro ---- */

@@ -1,4 +1,4 @@
-OROPESA SIN LEY v10 - COMO JUGARLO Y COMO EDITARLO
+OROPESA SIN LEY v11 - COMO JUGARLO Y COMO EDITARLO
 
 PARA JUGAR
 1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
@@ -14,6 +14,8 @@ Si se queda en blanco o no arranca, pulsa F12, pestana "Consola": ahi dice el ar
 
 QUE HAY EN CADA ARCHIVO
 mod.js        Lo nuestro: Katy, Gusi, Santi, DJ Herrero, la Pena el Jaleo, El Medievo, El Cuchi-Trill, Aliko, el kebab, Lagartera, coches y misiones extra.
+manejo.js     Como se conducen los vehiculos: motor, agarre, derrapes, saltos, abolladuras, bici y burro.
+calle.js      Habilidades, pelea, frases de la gente (lista DICE), cuadrilla, casas y trabajos nuevos.
 caras.js      Las caras en caricatura. Cada persona es una ficha dentro de FICHAS (piel, pelo, cejas, nariz, barba, ojos).
 misiones.js   Historia principal, dialogos y tiendas.
 extras.js     Mas misiones, taxi, ropa del protagonista, granadas.
@@ -27,6 +29,7 @@ index.html    Pantalla de inicio, botones y estilos.
 
 CAMBIOS FACILES PARA EMPEZAR
 - Una frase: busca el texto en mod.js o misiones.js y cambialo sin borrar las comillas.
+- Lo que dice la gente por la calle: en calle.js, lista DICE. Anade frases entre comillas y separadas por comas.
 - La ropa: en mod.js, los personajes tienen colores como camisa: '#24507f'. Cambia ese codigo de color.
 - Un sitio: las posiciones van en metros reales (x, z).
 
