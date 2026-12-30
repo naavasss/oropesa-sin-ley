@@ -3,5 +3,9 @@
 <div id="g" aria-hidden="true"></div><script>
 // Hoja de consulta: enseña juntas las fotos de fachada que publica el Catastro. No guarda ni copia ninguna.
 const q=new URLSearchParams(location.search),c=+(q.get('c')||5),h=+(q.get('h')||245),R=(q.get('r')||'').split(','),z=q.get('z')||'',g=document.getElementById('g');g.style.gridTemplateColumns=`repeat(${c},1fr)`;
-R.forEach(r=>{const f=document.createElement('figure');f.style.height=h+'px';const i=new Image();let n=0;i.onerror=()=>{if(n++<25)setTimeout(()=>i.src=i.src.split("&n=")[0]+"&n="+n,300+Math.random()*900)};i.src='https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral='+r;const t=document.createElement('figcaption');t.textContent=r.slice(0,7);f.append(i,t);g.append(f)});
+// de una en una y con pausas, para no cargar el servicio
+const P=[];R.forEach(r=>{const f=document.createElement('figure');f.style.height=h+'px';const i=new Image();i.alt='';const t=document.createElement('figcaption');t.textContent=r.slice(0,7);f.append(i,t);g.append(f);P.push({r,i,n:0})});
+const U='https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=',esp=ms=>new Promise(k=>setTimeout(k,ms));
+async function cola(){while(P.length){const q=P.shift();const ok=await new Promise(k=>{const t=setTimeout(()=>k(0),12000);q.i.onload=()=>{clearTimeout(t);k(1)};q.i.onerror=()=>{clearTimeout(t);k(0)};q.i.src=U+q.r+(q.n?'&n='+q.n:'')});if(!ok&&q.n++<6){P.push(q);await esp(900)}else await esp(120);document.title=P.length?'faltan '+P.length:'lista'}}
+cola();setTimeout(cola,400);
 </script></html>
