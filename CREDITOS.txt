@@ -11,6 +11,8 @@ Datos y referencias del mapa (tambien visibles en el menu del juego)
 - Suelo de todo el mapa: foto aerea PNOA (archivo afueras.js), (c) Instituto Geografico Nacional, CC BY 4.0, reducida y con el color ajustado
 - Edificios de las afueras: Direccion General del Catastro (consulta del 29-12-2026)
 - Fachadas de Cerro Pinar y alrededores (30-12-2026): vistas en el servicio de fotos de fachada de la Direccion General del Catastro, solo como referencia; no se usa ninguna foto
+- Uso, antiguedad y estado de los edificios (archivo estado.js): Direccion General del Catastro
+- Suelo de la Plaza del Navarro: dibujado siguiendo la foto aerea PNOA, (c) Instituto Geografico Nacional, CC BY 4.0. Firme de caminos y carreteras: (c) colaboradores de OpenStreetMap, ODbL
 - Tapias y patios: lindes de parcela de la Direccion General del Catastro (consulta del 29-12-2026) y foto aerea PNOA, (c) Instituto Geografico Nacional, CC BY 4.0
 - Fachadas: Wikimedia Commons y "multimodaal" en Mapillary, CC BY-SA 4.0
 
