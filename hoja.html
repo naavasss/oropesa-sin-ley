@@ -6,6 +6,6 @@ const q=new URLSearchParams(location.search),c=+(q.get('c')||5),h=+(q.get('h')||
 // de una en una y con pausas, para no cargar el servicio
 const P=[];R.forEach(r=>{const f=document.createElement('figure');f.style.height=h+'px';const i=new Image();i.alt='';const t=document.createElement('figcaption');t.textContent=r.slice(0,7);f.append(i,t);g.append(f);P.push({r,i,n:0})});
 const U='https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=',esp=ms=>new Promise(k=>setTimeout(k,ms));
-async function cola(){while(P.length){const q=P.shift();const ok=await new Promise(k=>{const t=setTimeout(()=>k(0),12000);q.i.onload=()=>{clearTimeout(t);k(1)};q.i.onerror=()=>{clearTimeout(t);k(0)};q.i.src=U+q.r+(q.n?'&n='+q.n:'')});if(!ok&&q.n++<6){P.push(q);await esp(900)}else await esp(120);document.title=P.length?'faltan '+P.length:'lista'}}
-cola();setTimeout(cola,400);
+let malas=0;async function cola(){while(P.length){const q=P.shift();const ok=await new Promise(k=>{const t=setTimeout(()=>k(0),12000);q.i.onload=()=>{clearTimeout(t);k(1)};q.i.onerror=()=>{clearTimeout(t);k(0)};q.i.src=U+q.r+(q.n?'&n='+q.n:'')});if(!ok){if(++malas>2){P.length=0;document.title='limite';return}if(q.n++<1)P.push(q);await esp(3000)}else{malas=0;await esp(700)};document.title=P.length?'faltan '+P.length:'lista'}}
+cola();
 </script></html>
