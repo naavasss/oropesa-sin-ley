@@ -3,7 +3,7 @@ const LUG = { ventura: sitio(655, 1800, 3), casa: sitio(806, 1130), armeria: sit
 const PUNTOS = [
   { id: 'armeria', n: 'Armería Perdigón', ic: 'A', c: '#dd3b26', ...LUG.armeria }, { id: 'taller', n: 'Chapa y Pintura El Yunque', ic: 'P', c: '#3f86c4', coche: 1, ...LUG.taller },
   { id: 'casa', n: 'Tu casa', ic: 'C', c: '#8a5a9c', ...LUG.casa },
-  { id: 'r1', n: 'Estanco La Colilla', ic: '€', c: '#c98a1c', robo: [180, 320], ...sitio(650, 1500) }, { id: 'r2', n: 'Joyería Quilate', ic: '€', c: '#c98a1c', robo: [480, 800], tres: 1, ...sitio(1330, 420) }, { id: 'r3', n: 'Ultramarinos El Saco', ic: '€', c: '#c98a1c', robo: [160, 300], ...sitio(1690, 4150) } ];
+  { id: 'r1', n: 'Quiosco La Colilla', ic: '€', c: '#c98a1c', robo: [180, 320], ...sitio(650, 1500) }, { id: 'r2', n: 'Joyería Quilate', ic: '€', c: '#c98a1c', robo: [480, 800], tres: 1, ...sitio(1330, 420) }, { id: 'r3', n: 'Ultramarinos El Saco', ic: '€', c: '#c98a1c', robo: [160, 300], ...sitio(1690, 4150) } ];
 const partida = Object.assign({ mis: 0, din: 60, muni: {}, carg: {}, arma: 'punos', chaleco: 0, bajas: 0, esq: 0, dep: 0 }, lee('partida', {}));
 function salva() { Object.assign(partida, { din: J.din, muni: J.muni, carg: J.carg, arma: J.arma, chaleco: J.chaleco, gran: J.gran || 0 }); guarda('partida', partida); }
 

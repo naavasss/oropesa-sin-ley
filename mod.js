@@ -328,7 +328,7 @@ else camY = Math.PI;
       creaCaja(g, 1.8, 2.5, .22, 0, 1.25, r.hd - .06, mHojaSal);
       const mRotSal = rotulo('SALIDA', '#248f40', 384, 96);
       const cSal = new THREE.Mesh(new THREE.BoxGeometry(2.0, .5, .1), [mMarco, mMarco, mMarco, mMarco, mRotSal, mRotSal]);
-      cSal.position.set(0, 3.1, r.hd - .18);
+      cSal.position.set(0, r.techo ? 2.5 : 3.1, r.hd - (r.techo ? .24 : .18));
       g.add(cSal);
       const pSal = {
         id: r.id + '_sal', n: 'Salida', ic: 'X', c: '#2fa84a',
