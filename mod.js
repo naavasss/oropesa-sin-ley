@@ -1504,6 +1504,8 @@ else camY = Math.PI;
       } catch (err) { console.error('[MOD loop]', err); }
     };
 
+    // para los interiores que viven en su propio archivo (casino.js)
+    window.LOCALES = { INTERIORES, entra: entraInterior, sale: salirInterior, puerta: ponPuertaSalida, levanta, brillo, sofa, taburete, botella, vaso, lampara, sueloDe: calcFloorY, sdf: sdfCajaRot, get actual() { return interiorActual; } };
     for (const k in INTERIORES) for (const q of INTERIORES[k].salas || []) q.visible = false;
     console.log('%c[MOD Oropesa v5] Cargado correctamente', 'color:#4ade80;font-weight:bold');
   } catch (err) {
