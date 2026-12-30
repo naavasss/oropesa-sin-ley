@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Hoja de fachadas</title>
+<style>body{margin:0;background:#222;font:700 15px Arial;color:#fff}#g{display:grid;gap:3px}figure{margin:0;position:relative;overflow:hidden;background:#444}img{width:100%;height:100%;object-fit:contain;display:block}figcaption{position:absolute;left:0;top:0;background:#000c;padding:1px 5px}</style>
+<div id="g"></div><script>
+// Hoja de consulta: enseña juntas las fotos de fachada que publica el Catastro. No guarda ni copia ninguna.
+const q=new URLSearchParams(location.search),c=+(q.get('c')||5),h=+(q.get('h')||245),R=(q.get('r')||'').split(','),z=q.get('z')||'',g=document.getElementById('g');g.style.gridTemplateColumns=`repeat(${c},1fr)`;
+R.forEach(r=>{const f=document.createElement('figure');f.style.height=h+'px';const i=new Image();let n=0;i.onerror=()=>{if(n++<4)setTimeout(()=>i.src=i.src.split('&n=')[0]+'&n='+n,500*n)};i.src='https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral='+r;const t=document.createElement('figcaption');t.textContent=r.slice(0,7);f.append(i,t);g.append(f)});
+</script></html>
