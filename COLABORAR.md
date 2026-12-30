@@ -1,6 +1,6 @@
 # Trabajar varios a la vez en Oropesa Sin Ley
 
-- `main` es lo que se ve en la web. Ahí solo entra lo que ya está probado. Ahora es la v18.
+- `main` es lo que se ve en la web. Ahí solo entra lo que ya está probado. Ahora es la v19.
 - Cada uno trabaja en su rama y pide unirla (pull request). Así nadie pisa a nadie.
 
 ## Multijugador

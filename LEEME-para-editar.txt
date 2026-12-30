@@ -1,4 +1,4 @@
-OROPESA SIN LEY v18 - COMO JUGARLO Y COMO EDITARLO
+OROPESA SIN LEY v19 - COMO JUGARLO Y COMO EDITARLO
 
 PARA JUGAR
 1. Descomprime el ZIP entero (no lo abras desde dentro del ZIP).
@@ -19,6 +19,7 @@ calle.js      Habilidades, pelea, frases de la gente (lista DICE), cuadrilla, ca
 afueras.js    Datos de las afueras: carreteras, rotondas, puentes, edificios, arboles, relieve y la foto aerea del suelo.
 campo.js      Levanta las afueras en 3D: letras de OROPESA, gasolineras, estacion y tren, autovia, senales, cementerio.
 calco.js      Tapias y patios calcados del Catastro y la foto aerea.
+vistas.js     Aspecto de las tapias de cada casa, segun la foto de fachada del Catastro.
 pistas.js     Pistas de la calle Ferial: vallas, puertas, caminos y arboles (las medidas estan en mapa.js, const PISTAS; el 3D, en mod.js).
 grafica.js    Motor grafico: luz, niebla, sombras y acabado de pantalla. three.min.js es Three.js r188.
 arboles.js    Especies de arboles, hojas, y como se ven de cerca y de lejos.

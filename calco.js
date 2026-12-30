@@ -19,3 +19,6 @@ OROPESA.topesExtra = [[-191.3,-184.8,0.35],[-190.7,-184.2,0.35],[-191.7,-183.8,0
 
 // Dos linderos del Catastro cruzaban la puerta del castillo y la del adarve, y no se podía entrar al patio de armas (arreglado en la v18).
 OROPESA.muros = OROPESA.muros.filter(([, a]) => !(a.length < 8 && a.every((v, i) => i%2 ? v > -2360 && v < -1900 : v > -1260 && v < -640)));
+
+// Seis plantas de casa venían dibujadas al revés que las demás y sus paredes miraban hacia dentro: se les da la vuelta, con el tipo de cada pared (v19).
+for (const c of OROPESA.casas) { const a = c[4], n = a.length/2; let s = 0; for (let i = 0; i < n; i++) { const j = (i+1)%n; s += a[2*i]*a[2*j+1]-a[2*j]*a[2*i+1]; } if (s <= 0) continue; const P = [], l = String(c[3]); for (let i = n-1; i >= 0; i--) P.push(a[2*i], a[2*i+1]); c[4] = P; c[3] = Array.from({ length: n }, (_, i) => l[(2*n-2-i)%n] ?? '0').join(''); }

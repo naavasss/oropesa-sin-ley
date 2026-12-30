@@ -121,7 +121,7 @@ float A=clamp(vi/3.,0.,1.);A=mix(pow(A,1.35),1.,smoothstep(80.,150.,z));gl_FragC
 void main(){float z=lz(v),zg=lz(v+d)-lz(v-d),s=0.,w=0.;for(int i=-4;i<=4;i++){vec2 u=v+d*float(i);float k=exp(-float(i*i)*.1)*max(0.,1.-abs(lz(u)-z-zg*.5*float(i))/(.03*z+.04));s+=texture2D(tA,u).r*k;w+=k;}s/=max(w,1e-3);gl_FragColor=vec4(s,s,0.,1.);}`, uBl);
   // resplandor: cinco reducciones y vuelta arriba, como en una lente; solo rebosa lo que de verdad brilla
   const uBr = { t: { value: null }, d: { value: new THREE.Vector2() }, u: { value: 0 } };
-  const mBaja = paso(`varying vec2 v;uniform sampler2D t;uniform vec2 d;uniform float u;vec3 q(vec2 o){vec3 c=min(texture2D(t,v+o*d).rgb,vec3(40.));if(u>0.){float l=max(c.r,max(c.g,c.b));c*=max(0.,l-u)/max(l,1e-4);c/=1.+l*.12;}return c;}
+  const mBaja = paso(`varying vec2 v;uniform sampler2D t;uniform vec2 d;uniform float u;vec3 q(vec2 o){vec3 c=min(texture2D(t,v+o*d).rgb,vec3(40.));if(!(c.r+c.g+c.b>=0.))c=vec3(0.);if(u>0.){float l=max(c.r,max(c.g,c.b));c*=max(0.,l-u)/max(l,1e-4);c/=1.+l*.12;}return c;}
 void main(){vec3 a=q(vec2(-1.))+q(vec2(1.,-1.))+q(vec2(-1.,1.))+q(vec2(1.)),b=q(vec2(-2.,0.))+q(vec2(2.,0.))+q(vec2(0.,2.))+q(vec2(0.,-2.)),e=q(vec2(-2.))+q(vec2(2.,-2.))+q(vec2(-2.,2.))+q(vec2(2.));gl_FragColor=vec4(a*.125+b*.0625+e*.03125+q(vec2(0.))*.125,1.);}`, uBr);
   const mSube = paso(`varying vec2 v;uniform sampler2D t;uniform vec2 d;vec3 q(vec2 o){return texture2D(t,v+o*d).rgb;}
 void main(){gl_FragColor=vec4((q(vec2(-1.))+q(vec2(1.,-1.))+q(vec2(-1.,1.))+q(vec2(1.))+2.*(q(vec2(-1.,0.))+q(vec2(1.,0.))+q(vec2(0.,1.))+q(vec2(0.,-1.)))+4.*q(vec2(0.)))/16.*.92,1.);}`, uBr, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
@@ -129,7 +129,7 @@ void main(){gl_FragColor=vec4((q(vec2(-1.))+q(vec2(1.,-1.))+q(vec2(-1.,1.))+q(ve
   const PELI = 'vec3 peli(vec3 c){c*=e/.6;c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.432951)+.238081);c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c;c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(.41667))-.055,step(.0031308,c));}';
   // revelado: oclusión sobre la luz, resplandor, curva de película y corrección de color
   const mF = paso(`varying vec2 v;uniform sampler2D t,tA,tB;uniform vec4 k,g;uniform float s,e;${PELI}
-void main(){vec3 c=max(texture2D(t,v).rgb,0.);float A=mix(1.,texture2D(tA,v).r,k.x),l=dot(c,vec3(.2126,.7152,.0722))*e;A=mix(A,1.,smoothstep(.55,1.6,l)*.55);vec3 al=clamp(c*e*.9,0.,.85),mr=max(vec3(A),((A*(2.0404*al-.3324)+(-4.7951*al+.6417))*A+(2.7552*al+.6903))*A);c*=mr;
+void main(){vec3 c=max(texture2D(t,v).rgb,0.);if(!(c.r+c.g+c.b>=0.))c=vec3(.02);float A=mix(1.,texture2D(tA,v).r,k.x),l=dot(c,vec3(.2126,.7152,.0722))*e;A=mix(A,1.,smoothstep(.55,1.6,l)*.55);vec3 al=clamp(c*e*.9,0.,.85),mr=max(vec3(A),((A*(2.0404*al-.3324)+(-4.7951*al+.6417))*A+(2.7552*al+.6903))*A);c*=mr;
 c+=texture2D(tB,v).rgb*k.y;c=peli(c);
 l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,g.w);c*=g.rgb;vec3 S=c*c*(3.-2.*c);c=mix(c,S,.03);
 vec2 q=v-.5;c*=1.-dot(q,q)*.14;gl_FragColor=vec4(c,1.);}`, uF);
@@ -137,8 +137,9 @@ vec2 q=v-.5;c*=1.-dot(q,q)*.14;gl_FragColor=vec4(c,1.);}`, uF);
   const uN = { t: { value: null }, px: uF.px, n: { value: .075 } };
   const mN = paso(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float n;float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){vec3 c=texture2D(t,v).rgb,a=texture2D(t,v+vec2(0.,px.y)).rgb,b=texture2D(t,v+vec2(px.x,0.)).rgb,d=texture2D(t,v-vec2(px.x,0.)).rgb,o=texture2D(t,v-vec2(0.,px.y)).rgb;
-float lc=L(c),la=L(a),lb=L(b),ld=L(d),lo=L(o),mn=min(lc,min(min(la,lb),min(ld,lo))),mx=max(lc,max(max(la,lb),max(ld,lo))),ra=mx-mn;
-if(ra>max(.09,mx*.18)){vec2 D=vec2(lo-la,lb-ld);float q=1./(min(abs(D.x),abs(D.y))+.06);D=clamp(D*q,-6.,6.)*px;vec3 A=.5*(texture2D(t,v+D*-.1667).rgb+texture2D(t,v+D*.1667).rgb),B=A*.5+.25*(texture2D(t,v-D*.5).rgb+texture2D(t,v+D*.5).rgb);float lB=L(B);c=lB<mn||lB>mx?A:B;}
+float lc=L(c),la=L(a),lb=L(b),ld=L(d),lo=L(o),mn=min(lc,min(min(la,lb),min(ld,lo))),mx=max(lc,max(max(la,lb),max(ld,lo))),ra=mx-mn,hi=max(max(la,lb),max(ld,lo)),lw=min(min(la,lb),min(ld,lo)); // un píxel suelto que no se parece a ninguno de sus vecinos es una mota, no un detalle
+if(hi-lw<.06&&hi>.12&&abs(lc-(hi+lw)*.5)>.05+(hi-lw)*.5)c=(a+b+d+o)*.25;
+else if(ra>max(.09,mx*.18)){vec2 D=vec2(lo-la,lb-ld);float q=1./(min(abs(D.x),abs(D.y))+.06);D=clamp(D*q,-6.,6.)*px;vec3 A=.5*(texture2D(t,v+D*-.1667).rgb+texture2D(t,v+D*.1667).rgb),B=A*.5+.25*(texture2D(t,v-D*.5).rgb+texture2D(t,v+D*.5).rgb);float lB=L(B);c=lB<mn||lB>mx?A:B;}
 else{vec3 m1=min(c,min(min(a,b),min(d,o))),m2=max(c,max(max(a,b),max(d,o)));vec3 w=sqrt(clamp(min(m1,1.-m2)/max(m2,1e-3),0.,1.))*-n;c=clamp((c+(a+b+d+o)*w)/(1.+4.*w),0.,1.);}
 c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`, uN);
   function medida() { const b = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, Math.floor(b.x*Q.escala)), h = Math.max(2, Math.floor(b.y*Q.escala)); if (rt && w == W && h == H) return; W = w; H = h; for (const q of [rt, rAO, rAO2, rL, ...rB]) if (q) { if (q.depthTexture) q.depthTexture.dispose(); q.dispose(); }

@@ -36,7 +36,7 @@ const VEHICULOS = (() => {
     malla(mat) { const m = new THREE.Mesh(suelda({ position: [this.p, 3], normal: [this.n, 3], color: [this.c, 3], pbr: [this.a, 2] }), mat); m.receiveShadow = true; return m; }
   }
 
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .8 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .8, side: GRAFICA.ALTA ? THREE.DoubleSide : THREE.FrontSide }); // en ordenador, por las dos caras: no queda rendija en el canto de las lunas
   // cada acabado se reconoce por su rugosidad: chapa con barniz y polvo, cristal, goma, tela con trama y piel
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, LUZ_U); s.vertexShader = 'attribute vec2 pbr;varying vec2 vPbr;varying vec3 vMf,vOb;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr=pbr;vOb=position;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvMf=(modelMatrix*vec4(transformed,1.)).xyz;');
     const AL = GRAFICA.ALTA; s.fragmentShader = FAROL.glsl + 'varying vec2 vPbr;varying vec3 vMf,vOb;uniform sampler2D uR;uniform float uMo;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -59,7 +59,7 @@ if(uNo>0.){float l=texture2D(uLa,(vMf.xz-uLr.xy)/uLr.zw).r;gl_FragColor.rgb+=dif
 #include <tonemapping_fragment>`); };
 
   // copia translúcida, para el vehículo que se pone delante de la cámara
-  const claro = mat.clone(); claro.onBeforeCompile = mat.onBeforeCompile; claro.transparent = true; claro.opacity = .24;
+  const claro = mat.clone(); claro.side = THREE.FrontSide; claro.onBeforeCompile = mat.onBeforeCompile; claro.transparent = true; claro.opacity = .24;
 
   /* ---------------- ruedas ---------------- */
   function rueda(tipo, r, w, llanta) { const o = new Taller(), h = w/2, ej = -PI/2, G = '#1d1c1b';
