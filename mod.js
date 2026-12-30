@@ -255,6 +255,7 @@
     }
 
     function sdfInterior(r, x, z) {
+      if (r.sdf) return r.sdf(x - r.cx, z - r.cz); // salas que no son rectangulares
       const dx = r.hw - Math.abs(x - r.cx);
       const dz = r.hd - Math.abs(z - r.cz);
       let d = Math.min(dx, dz);
@@ -305,10 +306,10 @@
       fundido(() => {
         sentado = null;
         interiorActual = r;
-        J.x = r.cx; J.z = r.cz + r.spawnZ; J.y = r.floorY;
-        J.a = Math.PI; J.dir = Math.PI;
-if (window.OSL && OSL.mira) OSL.mira(Math.PI, -.12);
-else camY = Math.PI;
+        J.x = r.cx + (r.spawnX || 0); J.z = r.cz + r.spawnZ; J.y = r.floorY + (r.sube ? r.sube(J.x - r.cx, J.z - r.cz) : 0);
+        const giro = r.spawnA ?? Math.PI; J.a = giro; J.dir = giro;
+if (window.OSL && OSL.mira) OSL.mira(giro, r.sube ? .12 : -.12);
+else camY = giro;
         aviso(r.nombre, r.sub);
       });
     }
@@ -1450,7 +1451,7 @@ else camY = Math.PI;
           interiorActual = null; sentado = null;
         }
         if (interiorActual && !J.coche) {
-          if (!sentado) { J.y = interiorActual.floorY; J.m.position.y = interiorActual.floorY; }
+          if (!sentado) { const q = interiorActual; J.y = q.floorY + (q.sube ? q.sube(J.x - q.cx, J.z - q.cz) : 0); J.m.position.y = J.y + (J.h || 0) * (q.sube ? 1 : 0); }
           for (const a of interiorActual.actores) {
             if (a && !a.fuera && a.m) a.m.position.y = interiorActual.floorY;
           }

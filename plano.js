@@ -1,7 +1,7 @@
 // Mapa grande. Al abrirlo solo sale lo importante (tu misión, el objetivo, el destino y los amigos); el resto se enseña por tipos con los botones de abajo.
 const PLANO = (() => {
   const TIPOS = [['mis', 'Misiones', '#c94a28'], ['carr', 'Carreras', '#2f5b46'], ['tien', 'Tiendas', '#c98a1c'], ['bar', 'Bares y ocio', '#9c27b0'], ['casa', 'Casas', '#8a5a9c'], ['barr', 'Barrios', '#6b1f4a'], ['sit', 'Sitios', '#3a2a20']];
-  const TIENDAS = /^(armeria2?|taller|modas|quesos|salud|aliko|kebab|churros|lavadero|hostal|gaso|gasolinera\d*|estanco|r\d+)$/, BARES = /^(pena_ent|medievo_ent|disco|casino)$/, GRANDES = ['Castillo de Oropesa', 'Plaza del Navarro', 'Recinto ferial', 'Estación de tren', 'Lagartera', 'Iglesia de la Asunción'];
+  const TIENDAS = /^(armeria2?|taller|modas|quesos|salud|aliko|kebab|churros|lavadero|hostal|gaso|gasolinera\d*|estanco|gimnasio|r\d+)$/, BARES = /^(pena_ent|medievo_ent|disco|casino)$/, GRANDES = ['Castillo de Oropesa', 'Plaza del Navarro', 'Recinto ferial', 'Estación de tren', 'Lagartera', 'Iglesia de la Asunción'];
   const clase = p => p.modInt || p.id == 'lagartera_cartel' ? '' : /^carr\d/.test(p.id) ? 'carr' : /^(casa|gar)/.test(p.id) ? 'casa' : BARES.test(p.id) ? 'bar' : p.robo || TIENDAS.test(p.id) ? 'tien' : 'mis'; // lo de dentro de los locales no se pinta en el mapa del pueblo
   const ver = new Set((lee('plano', []) || []).filter(k => TIPOS.some(t => t[0] == k))), caja = $('#m-ver'), pie = $('#m-pie'), but = {}; let sel = null, L = [], pide = 0, cosas = null; // cosas(): lienzo, dibujo del pueblo y vista, que son de juego.js
   const cambia = () => { guarda('plano', [...ver]); sel = null; pinta(); };
