@@ -400,8 +400,10 @@ else camY = Math.PI;
     }
 
     /* ---- 7. KATY en los portales del lado opuesto al reloj ---- */
-    const posKaty = cercaSeguro(-163.3, 64.7, .8);
-    nuevoActor('ami', 'katy', posKaty.x, posKaty.z, { intocable: true, arma: null, mira: true });
+    // dentro del soportal, sentado en el banco del fondo con las piernas cruzadas
+    const enBanco = SOPORTAL.on, posKaty = enBanco ? (([x, z]) => ({ x, z }))(SOPORTAL.en(-2.1, -SOPORTAL.D+1.25)) : cercaSeguro(-163.3, 64.7, .8);
+    if (enBanco) { const [x, z] = SOPORTAL.en(-2.1, -SOPORTAL.D+.3); nuevoActor('ami', 'katy', x, z, { intocable: true, arma: null, a: SOPORTAL.r, banco: -.38, cruza: true }); }
+    else nuevoActor('ami', 'katy', posKaty.x, posKaty.z, { intocable: true, arma: null, mira: true });
     const puntoKaty = {
       id: 'katy', n: 'Katy', ic: 'K', c: '#8a6a34', trab: 1,
       x: posKaty.x, z: posKaty.z,

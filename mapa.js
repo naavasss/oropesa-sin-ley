@@ -34,7 +34,9 @@ const ESCAL = OROPESA.escal.filter(e => e[10] > 1 && e[5] > .45), enEscalera = (
 // escaleras de la calle: el suelo sube con ellas, sigue un trecho y vuelve a su sitio
 const subida = (() => { const E = (OROPESA.escal || []).filter(e => e[7] > 0), su = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); };
   return (x, z) => { let h = 0; for (const [ax, az, ux, uz, L, w, k, H, P, D] of E) { const dx = x-ax, dz = z-az, s = dx*ux+dz*uz; if (s <= 0 || s >= L+P+D) continue; const v = Math.abs(dz*ux-dx*uz-k*Math.min(s, L)); if (v > w+.35) continue; h += (s < L ? H*s/L : H*(1-su((s-L-P)/D)))*(v < w ? 1 : 1-(v-w)/.35); } return h; }; })();
-const alto = (x, z) => { const b = altoB(x, z); if (!enPueblo(x, z)) { const p = enPuente(x, z); return p && !p.bajo ? Math.max(b, tablero(p, x, z)) : b; } return b+alzado(x, z)+subida(x, z)+(x > -117 && x < -80 && z > -219 && z < -188 ? CAST.h(x, z, b) : 0); };
+// el soportal de la plaza: hueco bajo la antigua biblioteca (lo rellena pueblo.js y lo abre portales.js)
+const SOPORTAL = { listo: false, on: false, uv: (x, z) => { const S = SOPORTAL, c = Math.cos(S.r), s = Math.sin(S.r), a = x-S.x, b = z-S.z; return [a*c-b*s, -(a*s+b*c)]; }, dentro(x, z, m = 0) { if (!SOPORTAL.on || Math.abs(x-SOPORTAL.x) > 16 || Math.abs(z-SOPORTAL.z) > 16) return false; const [u, d] = SOPORTAL.uv(x, z); return u > SOPORTAL.L-m && u < SOPORTAL.R+m && d > -.3-m && d < SOPORTAL.D+m; } };
+const alto = (x, z) => { if (SOPORTAL.on && SOPORTAL.dentro(x, z)) return SOPORTAL.y; const b = altoB(x, z); if (!enPueblo(x, z)) { const p = enPuente(x, z); return p && !p.bajo ? Math.max(b, tablero(p, x, z)) : b; } return b+alzado(x, z)+subida(x, z)+(x > -117 && x < -80 && z > -219 && z < -188 ? CAST.h(x, z, b) : 0); };
 
 function hacerPista(d, rev) {
   const n = d.w.length, T = [];
