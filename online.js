@@ -1,6 +1,6 @@
 // Jugar con amigos: cada móvil lleva su partida y enseña a los demás dónde está, qué conduce y qué hace.
 const ONLINE = !!window.RED;
-const TIPOS_R = ['0', '1', '2', 'ber', 'suv', 'cla', 'dep', 'pol', 'tractor', 'quad', 'motillo'], COL_R = [...new Set([...COLORES, '#d8b12a', '#c2003f', '#1f7ec2', '#b3271e', '#eef0ea', '#6b1f4a', '#4d1536', '#c9c4b4', '#1f3a63', '#8a171d', '#6a7278', '#24262a', '#2f5a44', '#b9bcbf', '#e9e8e3', '#c8202f', '#e2661a', '#d3202f', '#2a7a3b', '#2a65c0'])], ROPA_R = VESTIR.map(v => v[0]);
+const TIPOS_R = ['0', '1', '2', 'ber', 'suv', 'cla', 'dep', 'pol', 'tractor', 'quad', 'motillo', 'urb', 'cro', 'fur', 'pic', 'gus'], COL_R = [...new Set([...COLORES, '#d8b12a', '#c2003f', '#1f7ec2', '#b3271e', '#eef0ea', '#6b1f4a', '#4d1536', '#c9c4b4', '#1f3a63', '#8a171d', '#6a7278', '#24262a', '#2f5a44', '#b9bcbf', '#e9e8e3', '#c8202f', '#e2661a', '#d3202f', '#2a7a3b', '#2a65c0', '#3d4a57', '#0d0e10'])], ROPA_R = VESTIR.map(v => v[0]);
 const otros = new Map(), marcador = new Map(); let ultGolpe = null, duelo = null, fuga = null;
 const FRASES = ['¡Venid aquí!', '¡Me persigue la Guardia!', 'Súbete', 'Vamos al Ferial', '¡Ja, ja!', 'Vale'];
 const dentro = () => ONLINE && RED.estado == 'dentro', nombre = id => id == RED.id ? 'Tú' : (otros.get(id) || {}).n || 'Alguien';

@@ -143,7 +143,7 @@
     if (!ESPEC.carrito) {
       ESPEC.carrito = { n: 'Carrito de bebidas', vmax: 14, ac: 10, giro: 2.6, agarre: 7, masa: .5, r: .85, hw: .48, hl: .85, vida: 120, mo: 1, hz: [80, 2] };
     }
-    const NUEVOS_BASE = { gt: 'dep', pickup: 'suv', camper: 2, rally: 0, limo: 'ber' };
+    const NUEVOS_BASE = { gt: 'dep', pickup: 'pic', camper: 2, rally: 0, limo: 'ber' };
     if (typeof GENTE != 'undefined') {
       if (GENTE.TIPOS) for (const k in NUEVOS_BASE) GENTE.TIPOS[k] = 1;
       const cocheOrig = GENTE.coche;
@@ -151,19 +151,19 @@
         if (!(t in NUEVOS_BASE)) return cocheOrig(t, col);
         const m = cocheOrig(NUEVOS_BASE[t], col);
         if (t == 'gt') m.scale.set(1.06, .92, 1.04);
-        else if (t == 'pickup') m.scale.set(1.05, 1.08, 1.06);
+        else if (t == 'pickup') m.scale.set(1.03, 1.06, 1.02);
         else if (t == 'camper') m.scale.set(1.04, 1.08, 1.05);
         else if (t == 'rally') m.scale.set(1.04, .96, 1.0);
-        else if (t == 'limo') m.scale.set(1.02, 1.0, 1.18);
+        else if (t == 'limo') m.scale.set(1.02, 1, 1.12);
         return m;
       };
     }
     Object.assign(ESPEC, {
       gt:     { n: 'Superdeportivo GT', vmax: 40, ac: 20, giro: 2.45, agarre: 7.2, masa: 1.4, r: 1.4, hw: .98, hl: 2.15, vida: 125, hz: [66, 4.5] },
-      pickup: { n: 'Pick-up 4x4', vmax: 27, ac: 13, giro: 2.0, agarre: 6.8, masa: 2.6, r: 1.5, hw: .98, hl: 2.18, vida: 185, hz: [34, 2.2], alt: .6 },
-      camper: { n: 'Camper Van', vmax: 23.5, ac: 10, giro: 1.85, agarre: 5.8, masa: 2.5, r: 1.5, hw: .96, hl: 2.25, vida: 170, hz: [32, 2.1], alt: 1 },
+      pickup: { n: 'Pick-up 4x4', vmax: 27, ac: 13, giro: 2.0, agarre: 6.8, masa: 2.6, r: 1.5, hw: .97, hl: 2.52, vida: 185, hz: [34, 2.2], alt: .6 },
+      camper: { n: 'Camper Van', vmax: 23.5, ac: 10, giro: 1.85, agarre: 5.8, masa: 2.5, r: 1.5, hw: .99, hl: 2.55, vida: 170, hz: [32, 2.1], alt: 1 },
       rally:  { n: 'Rally 4x4', vmax: 35, ac: 18.5, giro: 2.5, agarre: 8.4, masa: 1.3, r: 1.35, hw: .92, hl: 1.98, vida: 130, hz: [56, 3.8] },
-      limo:   { n: 'Berlina VIP', vmax: 30, ac: 13.5, giro: 1.9, agarre: 6.0, masa: 2.1, r: 1.55, hw: .92, hl: 2.5, vida: 160, hz: [42, 2.6] }
+      limo:   { n: 'Berlina VIP', vmax: 30, ac: 13.5, giro: 1.9, agarre: 6.0, masa: 2.1, r: 1.55, hw: .92, hl: 2.55, vida: 160, hz: [42, 2.6] }
     });
     Object.assign(PAGA, { gt: 1400, pickup: 550, camper: 480, rally: 1100, limo: 850 });
 
@@ -174,11 +174,11 @@
       ['camper', '#e8e6df', -90, -206.7],
       ['limo',   '#1d1f22', -223.3, -6.7]
     ]) {
-      const p = aUnLado(x, z);
+      const p = hueco(x, z);
       try {
-        const v = hazVeh(t, col, p.x, p.z, azar(TAU));
+        const v = hazVeh(t, col, p.x, p.z, p.a);
         v.fijo = true;
-        FIJOS.push({ t, c: col, x: p.x, z: p.z, v });
+        FIJOS.push({ t, c: col, x: p.x, z: p.z, a: p.a, v });
       } catch (e) { console.warn('[MOD] No se pudo crear vehículo', t, e); }
     }
 
@@ -1352,7 +1352,7 @@ else camY = Math.PI;
     PUNTOS.push(puntoCutty);
 
     /* ---- 19. GUSI (ratio reducido) ---- */
-    let gusiActor = null, tGusi = 120, gusiTrastada = 0;
+    let gusiActor = null, tGusi = 25, gusiTrastada = 0;
     const puntoGusi = {
       id: 'gusi', n: 'Gusi', ic: '', c: '#c94a28', trab: 1, x: 1e5, z: 1e5,
       m: new THREE.Group(),
@@ -1392,12 +1392,26 @@ else camY = Math.PI;
     };
     PUNTOS.push(puntoGusi);
 
+    // El coche de Gusi: un compacto negro que no lleva nadie más en el pueblo. Lo deja cerca de la peña y él suele andar por allí.
+    const sitioGusi = hueco(posPena.x, posPena.z, 140), cocheGusi = { t: 'gus', c: '#0d0e10', x: sitioGusi.x, z: sitioGusi.z, a: sitioGusi.a, v: hazVeh('gus', '#0d0e10', sitioGusi.x, sitioGusi.z, sitioGusi.a) };
+    cocheGusi.v.fijo = true; FIJOS.push(cocheGusi);
+    let tCocheGusi = 0, vidaGusi = 135;
+    function miraCocheGusi() {
+      const c = cocheGusi.v, mio = J.coche == c;
+      if (!c || c.quitado || c.quemado || mis) return;
+      if (!c.alSubir) { vidaGusi = c.vida; c.alSubir = () => { if (reloj < tCocheGusi || mis) return; tCocheGusi = reloj + 90; vidaGusi = c.vida; charla(['Gusi', partida.gusi ? elegir(['Toma, anda, llévatelo. Pero como me lo rayes te quedas sin petardos.', 'Cuídamelo, que lo tengo recién lavado.']) : elegir(['¡Eh, eh, eh! ¡Que ese es el mío! Bueno… una vuelta y me lo traes.', '¿Mi coche? ¡Mi coche! Como le hagas un bollo, verás.'])]); }; }
+      if (mio && c.vida < vidaGusi - 25 && reloj > tCocheGusi - 70) { vidaGusi = c.vida; tCocheGusi = reloj + 90; charla(['Gusi', elegir(['¿Qué ha sido ese ruido? ¡Dime que no ha sido mi coche!', '¡Que me lo estás dejando hecho un acordeón!'])]); }
+    }
+
     function actualizaGusi(dt) {
       if (interiorActual) return;
+      miraCocheGusi();
       if (!gusiActor || gusiActor.fuera) {
         if (mis || J.muerto || (tGusi -= dt) > 0) return;
-        if (Math.random() > .3) { tGusi = azar(160, 90); return; }
-        const q = callePunto(22, 48);
+        const suyo = cocheGusi.v, dC = suyo && !suyo.quitado && suyo != J.coche ? dist(suyo, pos()) : 1e9, alLado = dC > 20 && dC < 75;
+        if (dC <= 20) { tGusi = 5; return; }
+        if (!alLado && Math.random() > .3) { tGusi = azar(160, 90); return; }
+        const q = alLado ? cerca(suyo.x + 2.4, suyo.z + 1.2, 1) : callePunto(22, 48);
         if (!q) { tGusi = 25; return; }
         gusiActor = nuevoActor('ami', 'gusi', q.x, q.z, { intocable: true, arma: null });
         gusiActor.dirG = azar(TAU); gusiActor.tDir = 3;
